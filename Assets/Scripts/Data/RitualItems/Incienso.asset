@@ -13,5 +13,5 @@ MonoBehaviour:
   m_Name: Incienso
   m_EditorClassIdentifier: Assembly-CSharp::UltimaCinta.Data.InventoryItem
   displayName: Incienso
-  visualPrefab: {fileID: 919132149155446097, guid: 33f9fc5ab97f71c429b18267da472c7d, type: 3}
+  visualPrefab: {fileID: 919132149155446097, guid: cf44a9160bcdfe247baaf64ac24e5315, type: 3}
   kind: 0

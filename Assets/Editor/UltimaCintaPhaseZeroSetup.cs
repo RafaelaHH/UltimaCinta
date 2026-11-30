@@ -72,7 +72,7 @@ namespace UltimaCinta.Editor
 
             var config = ScriptableObject.CreateInstance<GameConfig>();
             var serializedConfig = new SerializedObject(config);
-            serializedConfig.FindProperty("realNightDurationMinutes").floatValue = 180f;
+            serializedConfig.FindProperty("realNightDurationMinutes").floatValue = 480f;
             serializedConfig.FindProperty("gameNightDurationHours").floatValue = 8f;
             serializedConfig.FindProperty("batteryDurationMinutes").floatValue = 35f;
             serializedConfig.FindProperty("nightVisionBatteryDurationMinutes").floatValue = 12f;

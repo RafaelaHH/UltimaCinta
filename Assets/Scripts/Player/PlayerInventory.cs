@@ -1,4 +1,5 @@
 using System;
+using System.Collections.Generic;
 using UnityEngine;
 namespace UltimaCinta.Player
 {
@@ -8,6 +9,9 @@ namespace UltimaCinta.Player
         [SerializeField, Min(1)] private int capacity = 3;
         [SerializeField, Min(0.1f)] private float notificationDurationSeconds = 2.5f;
         private UltimaCinta.Data.InventoryItem[] _items;
+        private readonly HashSet<UltimaCinta.Data.InventoryItem> _collectedItems = new();
+        public IReadOnlyCollection<UltimaCinta.Data.InventoryItem> CollectedItems => _collectedItems;
+        public bool HasCollected(UltimaCinta.Data.InventoryItem item) => _collectedItems.Contains(item);
         private string _notification;
         private float _notificationExpiresAt;
         private Transform _heldProp;
@@ -16,9 +20,15 @@ namespace UltimaCinta.Player
         public int SelectedSlot { get; private set; }
         public int Capacity => capacity;
         public bool HasCamcorder { get; private set; }
-        public bool HasJournal => ContainsItem("diario") || ContainsItem("journal");
+        public bool HasJournal => _hasFieldJournal || ContainsItem("diario") || ContainsItem("journal");
+        private bool _hasFieldJournal;
         private void Awake() { _items = new UltimaCinta.Data.InventoryItem[Mathf.Max(1, capacity)]; }
-        private void Start() { RefreshHeldProp(); }
+        private void Start()
+        {
+            var van = FindAnyObjectByType<UltimaCinta.Interaction.VanSupplyInteractable>();
+            _hasFieldJournal = van != null && van.UsesSharedStock;
+            RefreshHeldProp();
+        }
         private void OnGUI()
         {
             const float left = 24f;
@@ -39,12 +49,7 @@ namespace UltimaCinta.Player
             GUI.Label(new Rect(left, toolsY, Screen.width - left * 2f, 24f), tools);
             if (!string.IsNullOrEmpty(_notification) && Time.unscaledTime < _notificationExpiresAt)
             {
-                var notification = new Rect(Screen.width * 0.5f - 150f, Screen.height * 0.78f, 300f, 40f);
-                GUI.color = new Color(0f, 0f, 0f, 0.9f);
-                GUI.Box(notification, GUIContent.none);
-                GUI.color = Color.white;
-                var style = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontSize = 20, fontStyle = FontStyle.Bold };
-                GUI.Label(notification, _notification, style);
+                UltimaCinta.UI.FieldMessage.Draw(_notification, .4f);
             }
         }
         public UltimaCinta.Data.InventoryItem GetItem(int slot) => _items != null && slot >= 0 && slot < _items.Length ? _items[slot] : null;
@@ -55,12 +60,20 @@ namespace UltimaCinta.Player
             {
                 if (HasCamcorder) return false;
                 HasCamcorder = true;
+                _collectedItems.Add(item);
                 CamcorderChanged?.Invoke(true);
                 ShowMessage("Camcorder recogida");
                 return true;
             }
             for (var i = 0; i < _items.Length; i++)
-                if (_items[i] == null) { _items[i] = item; SlotChanged?.Invoke(i, item); if (i == SelectedSlot) RefreshHeldProp(); return true; }
+                if (_items[i] == null)
+                {
+                    _items[i] = item;
+                    _collectedItems.Add(item);
+                    SlotChanged?.Invoke(i, item);
+                    if (i == SelectedSlot) RefreshHeldProp();
+                    return true;
+                }
             return false;
         }
 
@@ -135,6 +148,8 @@ namespace UltimaCinta.Player
                     => sanity.RestoreFromPills(),
                 UltimaCinta.Data.InventoryItemKind.CameraBattery when TryGetComponent<UltimaCinta.CameraSystem.CameraResourceController>(out var camera)
                     => camera.RestoreBattery(),
+                UltimaCinta.Data.InventoryItemKind.CameraTape when TryGetComponent<UltimaCinta.CameraSystem.CameraResourceController>(out var recorder)
+                    => recorder.ReplaceTape(),
                 _ => false
             };
             if (!used) { ShowMessage("No puedes usar este objeto ahora"); return false; }

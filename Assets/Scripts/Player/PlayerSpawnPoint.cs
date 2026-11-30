@@ -1,30 +1,59 @@
 using Fusion;
+using UltimaCinta.Interaction;
 using UnityEngine;
 
 namespace UltimaCinta.Player
 {
+    [RequireComponent(typeof(NetworkObject))]
     [DisallowMultipleComponent]
-    public sealed class PlayerSpawnPoint : MonoBehaviour
+    public sealed class PlayerSpawnPoint : NetworkBehaviour
     {
-        [SerializeField] private Transform[] points;
+        public const int SlotCount = 4;
 
-        public Vector3 GetPosition(PlayerRef player)
+        [SerializeField] private VanSupplyInteractable van;
+
+        [Networked, Capacity(SlotCount)]
+        private NetworkArray<PlayerRef> Reservations => default;
+
+        public bool TryGetPose(PlayerRef player, out Vector3 position, out Quaternion rotation)
         {
-            var point = GetPoint(player);
-            return point != null ? point.position : transform.position;
+            position = default;
+            rotation = default;
+            if (Object == null || !Object.IsValid || player == PlayerRef.None || van == null) return false;
+
+            for (var index = 0; index < Reservations.Length; index++)
+            {
+                if (Reservations[index] != player) continue;
+                return van.TryGetInvestigatorPose(index, out position, out rotation);
+            }
+            return false;
         }
 
-        public Quaternion GetRotation(PlayerRef player)
+        public override void FixedUpdateNetwork()
         {
-            var point = GetPoint(player);
-            return point != null ? point.rotation : transform.rotation;
-        }
+            if (!HasStateAuthority) return;
 
-        private Transform GetPoint(PlayerRef player)
-        {
-            if (points == null || points.Length == 0) return transform;
-            var index = Mathf.Abs(player.PlayerId) % points.Length;
-            return points[index] != null ? points[index] : transform;
+            for (var index = 0; index < Reservations.Length; index++)
+            {
+                var occupant = Reservations[index];
+                if (occupant == PlayerRef.None) continue;
+                var connected = false;
+                foreach (var player in Runner.ActivePlayers)
+                    if (player == occupant) { connected = true; break; }
+                if (!connected) Reservations.Set(index, PlayerRef.None);
+            }
+
+            foreach (var player in Runner.ActivePlayers)
+            {
+                var freeSlot = -1;
+                var reserved = false;
+                for (var index = 0; index < Reservations.Length; index++)
+                {
+                    if (Reservations[index] == player) { reserved = true; break; }
+                    if (freeSlot < 0 && Reservations[index] == PlayerRef.None) freeSlot = index;
+                }
+                if (!reserved && freeSlot >= 0) Reservations.Set(freeSlot, player);
+            }
         }
     }
 }

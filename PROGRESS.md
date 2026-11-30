@@ -1,5 +1,248 @@
 # PROGRESS — Última Cinta
 
+## Checklist activa V2 — Terror cooperativo para cuatro jugadores
+
+Fuente: `Docs/PLAN_MEJORAS_V2.md`. Todas las tareas V2 empiezan pendientes: este documento no acredita que se hayan implementado. Los checks de V1 se conservan abajo como historial, no como evidencia de la build actual. Las regresiones reportadas vuelven a abrir la validación correspondiente.
+
+Estados: `[ ]` pendiente o no verificado; `[x]` implementado y probado según criterio. Añadir evidencia, comando, ruta, resultado observado y limitaciones al cerrar cada fase. No marcar una prueba manual sin realizarla. Ejecutar una fase a la vez y solicitar aceptación del usuario antes de avanzar, según `AGENTS.md`.
+
+### Edición Archivo · 28 de noviembre
+
+**Patio y sonido.** En `Mansion_Generated` se verificó un muro con colisión de 42,8 × 2,7 m en el borde del terreno del lado de la camioneta (z = −16,8 m). El horneado del NavMesh procesó 506 piezas. Se sustituyeron las tres pisadas y el latido por WAV mono pregrabados con licencia CC0, y se retiró el bucle sintético continuo del investigador. El evento de pisadas puede recorrer parte de una habitación con la cadencia de caminar. La comprobación de fase 6 cargó el catálogo de 25 clips y validó 4 fantasmas y 41 puertas. Registro en `Logs/archivo-patio-build.log`. Queda la escucha en una partida por parte del jugador.
+
+Auditoría del diario y del ejecutable. La distribución anterior V2-08 carece de `DrawTasks` y de `ArchiveCinematic`. Ambas funciones están en V2-08-Archivo. Se cambió el fondo del diario por papel opaco y se ajustó su escala para que las seis pestañas y los objetivos quepan en ventanas bajas. Al abrirlo se selecciona Tareas. Falta la aceptación visual del jugador.
+
+En `Logs/archivo-06ac16e86b`, cuatro procesos Direct3D 11 a 960 × 540 recorrieron entre 7,0 y 7,1 m. Tres se ocultaron durante la cacería y detectaron el cadáver en cámara. El anfitrión recuperó el equipo. Los roles 0–3 registraron 18,1 / 37,3 / 20,4 / 54,5 FPS. La compilación del diario coincidió con parte de la prueba. La muerte fue controlada y el recorrido se limitó a la galería. Los pasos y latidos de producción siguen sintetizados.
+
+La galería oriental añade 182 m², tres sellos y tres testimonios repartidos por la mansión. El diario comparte las tareas del equipo. Ocho capítulos guardan el avance y cambian las condiciones del ritual. Se sustituyeron las mallas antiguas por cuatro monstruos gratuitos CC0, con once animaciones por figura. Las fuentes y los sonidos figuran en `Assets/StreamingAssets/CREDITOS-ARCHIVO.txt`.
+
+La prueba en Play Mode comprobó los cambios de visibilidad al alternar la visión nocturna y la resolución del archivo (`Logs/archive-play.log`). La duración de la campaña y el balance con personas siguen pendientes de medición.
+
+Prueba Photon en la edición Archivo: las cuatro copias completaron ofrendas, velas y tres oleadas y recibieron victoria (`Logs/v208-e0d3287e4848`). Al cerrar el proceso del creador en otra cacería, los tres invitados terminaron el ritual del Vampiro y recibieron el mismo final (`Logs/v208-683d670688a6`). Se corrigió la creación del equipo caído al morir un invitado. Los cuatro clientes Direct3D 11 recorrieron la galería, tres entraron y salieron de escondites y el anfitrión recuperó la ofrenda de la víctima, que pasó a espíritu (`Logs/archivo-9bfb9c928e`).
+
+### V2-01 — Multijugador y controles (crítica)
+
+Corrección de cierre de partida: el ritual deja de consultar a Fusion al invalidarse el estado del fantasma. Unity 6000.5.6f1 recompiló el proyecto. Una prueba en el Editor verificó el estado local, el búfer de red inválido y la retirada del objeto. Queda repetir la salida de una partida online desde Play Mode.
+
+La prueba automatizada con cuatro procesos confirmó movimiento, réplica y recorrido completo de la rampa. Queda la revisión manual y la matriz de interacciones y traspaso de IA activa. Ver `Docs/QA_V2_01.md`.
+
+- [x] Verificar versión real de Unity, rama, estado Git y escenas/prefabs activos (Unity 6000.5.6f1, rama `main`, árbol con cambios sin confirmar; Bootstrap, Lobby y Mansion_Generated incluidos en QA4; prefab de jugador y objeto soltado instanciados en QA3). Evidencia: `Docs/QA_V2_01.md`.
+- [x] Reproducir el fallo de movimiento online: captura original junto a la pared y repetición automatizada con entrada activa y posición fija en un punto despejado de la cabina. Ver `Docs/QA_V2_01.md`.
+- [ ] Corregir Input System, foco/cursor, autoridad local y simulación del avatar.
+- [ ] Corregir caminar, mirar, correr, agacharse e interactuar en modo online.
+- [ ] Asegurar cámara, UI y AudioListener locales; réplicas sin input.
+- [ ] Configurar lobby para 1–4 jugadores, rechazo del quinto e inicio explícito.
+- [x] Crear cuatro spawns independientes, seguros y reservados. Los cuatro clientes registraron las mismas cuatro posiciones distintas de la cabina.
+- [ ] Garantizar un avatar por jugador, sin duplicados ni regeneración involuntaria.
+- [x] Permitir salida y entrada por la rampa. Cuatro procesos completaron el recorrido en paralelo con entrada sintética. La aceptación con personas queda pendiente.
+- [ ] Sincronizar posición, rotación, postura, linterna, camcorder e inventario.
+- [ ] Sincronizar puertas, luces, generador, recogida/suelta y diario.
+- [ ] Resolver desconexiones, reconexión si procede y liberación de plazas.
+- [ ] Transferir autoridad del mundo, IA y reloj al salir el creador.
+- [ ] Probar 1, 2, 3 y 4 clientes y quinto rechazado; registrar logs.
+- [ ] Probar con al menos dos PCs y validar manualmente movimiento e interacciones.
+- [ ] Compilar, documentar cambios y obtener aceptación de fase.
+
+### V2-02 — Camioneta y equipamiento (alta)
+
+Ajuste de ritmo y final de partida: Llegada dura 300 segundos en el perfil normal. El ritual se activa con tres ofrendas, tres velas y una elección en el diario. El fantasma aparece cerca del círculo y conserva las reglas de visibilidad de la camcorder. La noche conserva su duración nominal de 180 minutos. La prueba en el Editor verificó la transición a los 300 segundos y una invocación durante Llegada, con tres oleadas y victoria. Registro en `Logs/v2-02-ritual-build.log`.
+
+Corrección tras la prueba de juego: la llave del sótano queda en una cajonera a 2,17 m del disparador de la cama. La prueba de raycast alcanzó la llave. Al esconderse, el jugador permanece anclado hasta pulsar E otra vez después de soltarla y la salida se valida antes de moverlo. El acto Llegada protege de ataques letales. Después, una cacería tiene aviso y el ataque exige cercanía sostenida y línea despejada. Al morir, la cámara cae, se oye un impacto y un latido y la pantalla funde antes del modo espectador. Unity verificó la protección durante Llegada y que una pared bloquea el ataque. La build de prueba es V2-02-Escondites. La prueba visual de la secuencia durante una partida queda pendiente.
+
+Ajuste solicitado tras la primera entrega: llaves sobre las cajoneras de la mansión, pastillas en el estante central y diario en la mesa de operaciones. El diario conserva el historial personal y tacha los objetos que ya se recogieron. Unity verificó las dos llaves sobre las cajoneras y compiló V2-02-Llaves-Diario con 0 errores. La prueba de lógica comprobó que la llave es obligatoria y que el historial conserva la marca tras usar o retirar un objeto. Registros en `Logs/v2-02-llaves-build.log` y `Logs/v2-02-diario-logic.log`.
+
+La primera build Windows V2-02-Camioneta quedó lista para QA. Unity 6000.5.6f1 compiló con 0 errores y 54 advertencias. Se verificaron 22 grupos de suministros, su ubicación en la camioneta y todas las ofrendas de los cuatro tipos. Una prueba en el Editor comprobó agotamiento de existencias, reposición desde la base, camcorder única por jugador y reemplazo de cinta.
+
+Evidencia en `Logs/v2-02-build-command.log`, `Logs/v2-02-stock-logic.log` y `Logs/v2-02-player-smoke.log`. Cuatro procesos de la build se conectaron a la misma sala y cargaron la mansión. Los registros están en `Builds/V2-02-Camioneta/logs/uc-v202-team-210217-*.log`. La aceptación requiere equiparse simultáneamente en una partida y comprobar la rampa, la competencia por el fusible y la seguridad de la base durante una cacería.
+
+
+- [ ] Rediseñar cabina interior/exterior con modelo, materiales y escala coherentes.
+- [ ] Añadir paneles, piso, techo, puerta, rampa, estanterías, mesa, cables y cajas.
+- [ ] Añadir iluminación cálida, señalización y monitores.
+- [ ] Garantizar pasillo despejado, cuatro spawns y acceso sin colisiones bloqueantes.
+- [x] Reubicar todas las herramientas iniciales en la camioneta.
+- [x] Reubicar baterías, cintas, pastillas, sal y objetos rituales en la camioneta. Las dos llaves quedan en la casa.
+- [ ] Eliminar generación inicial de suministros dentro de la casa, incluso al regenerar escena.
+- [ ] Adaptar progresión y desbloqueos a objetivos/actos sin suministros escondidos.
+- [ ] Configurar cantidades y stock compartido; recoger, soltar y reponer.
+- [ ] Verificar inventario de tres ranuras más camcorder y evitar duplicación.
+- [ ] Mostrar mapa de plantas, estado de jugadores, cordura y monitor de cámara.
+- [ ] Mantener grabación/reproducción local y documentar alcance real del monitor.
+- [ ] Proteger base y exterior de enemigos y sustos hostiles.
+- [ ] Probar cuatro jugadores equipándose simultáneamente, competencia por stock y cero suministros iniciales dentro.
+- [ ] Compilar, documentar cambios y obtener aceptación de fase.
+
+### V2-03 — Mansión y ambientación (alta)
+
+La build de prueba V2-03 aplica acabados a los 31 recintos de `Mansion_Generated`. Incluye cuatro acabados de suelo, frisos de tres colores, conductos, luz azul grisácea y ventanas tapiadas y macetas en el porche. Las piezas visuales interiores carecen de colisión. Se conservaron la distribución del plano, los muebles, las llaves y los escondites de la escena.
+
+Se corrigió la capa compartida por suelos y fantasmas que hacía desaparecer la geometría al apagar la camcorder. El horneado de NavMesh usa ahora la capa `MansionNavigation`, incluye paredes y marcos y conecta con las rampas ajustadas a ambas cotas del plano. La prueba en Unity 6000.5.6f1 encontró suelo en 31/31 recintos, 13/13 muestras de apoyo en cada escalera interior, 9/9 en P-B7 y rutas completas del NavMesh en S1–S4 y dos puertas de planta baja. El validador del plano devolvió OK. Ver `Logs/v2-03-final-qa.txt` y `Docs/PruebaMultijugador.md`.
+
+Build Windows `../Builds/V2-03-Mansion/UltimaCinta.exe`, 0 errores y 54 advertencias. Registro en `Logs/v2-03-build.log`. Dos clientes cargaron la mansión en la misma sala y registraron el mismo fantasma en `Logs/v2-03-host.log` y `Logs/v2-03-guest.log`. Capturas de Unity de las cuatro plantas y el acceso en `Logs/v2-03/final/`. Pendientes la revisión del mobiliario particular por recinto, el pulido exterior y la prueba manual del recorrido y los escondites con cuatro personas.
+
+- [x] Auditar el plano de 31 recintos, su conectividad y la geometría de las escaleras.
+- [ ] Mejorar distribución y densidad antes de ampliar superficie.
+- [ ] Crear rutas alternativas, bucles de persecución, zonas de cruce y escondites.
+- [ ] Corregir colisiones, paredes, techos, suelos, puertas, ventanas y escaleras.
+- [ ] Decorar sala, recibidor, comedor y cocina de forma diferenciada.
+- [ ] Decorar sala TV, despensa, estudio, biblioteca y baño de visitas.
+- [ ] Decorar garaje, ampliación y pasillos de servicio.
+- [ ] Decorar dormitorios principales, secundarios e infantil.
+- [ ] Decorar baños superiores, costura, galería, pasillos y vestíbulo de escalera.
+- [ ] Decorar caldera, bodega, generador, sala ritual, sótano y desván.
+- [ ] Añadir muebles, fotografías, cortinas, juguetes, vajilla, libros, cajas y tuberías.
+- [ ] Generar modelos propios faltantes, con pivotes, escala, materiales y colisiones adecuados.
+- [ ] Aplicar desgaste, humedad, polvo, manchas, grietas y materiales realistas.
+- [ ] Mejorar fachada, terreno, vegetación, niebla, porches y accesos.
+- [x] Mejorar iluminación individual por habitación y conservar visibilidad útil.
+- [x] Actualizar generadores y documentar la geometría de escaleras.
+- [x] Actualizar la escena de producción y hornear NavMesh interior, incluyendo escaleras.
+- [ ] Recorrer todos los niveles, comprobar P-B7, rutas y escondites con cuatro personas.
+- [ ] Compilar, documentar capturas/resultados y obtener aceptación de fase.
+
+### V2-04 — Enemigos, animación e IA (crítica)
+
+El modelo del Ghoul reducía su altura mediante escala durante toda la partida. Los cuatro enemigos reutilizan sus mallas propias con rig, skinning y clips. El Ghoul usa una pose baja articulada en patrulla y un clip de levantamiento al comenzar la cacería. La animación de ataque sigue el progreso de contacto que replica la autoridad, y los cuatro avatares remotos reproducen la locomoción a partir de su estado de red. Los clips mantienen el apoyo al suelo y el NavMesh dirige el desplazamiento.
+
+La IA considera visión y ruido, busca la última posición conocida y descarta investigadores muertos, escondidos o fuera de la mansión. Las rutas de NavMesh se aceptan solo si son completas y permanecen dentro de la geometría interior. El Espectro atraviesa paredes dentro de una planta y valida el punto de salida.
+
+La prueba en Unity 6000.5.6f1 verificó 4 prefabs con 44 clips de enemigo, 24 comprobaciones de pose, cuatro avatares con 16 clips, 80 sorteos, cuatro casos forzados y los límites interiores. Build de desarrollo `../Builds/V2-04/UltimaCinta.exe`, 0 errores y 54 advertencias. Ver `Logs/v2-04-release.log`, `Logs/v2-04-capturas/` y `Docs/PruebaMultijugador.md`.
+
+La build final inició los cuatro tipos en cuatro salas controladas. Cada creador registró un solo sorteo. El invitado no volvió a sortear y recibió el mismo Ghoul, sala y agresividad. El Espectro y el Poltergeist registraron rutas interiores completas. Queda la prueba de cacería, pérdida de objetivo, ataque y migración de autoridad con personas, además del balance y la revisión visual del Ghoul en movimiento. Evidencia en `Logs/v2-04-release-*.log`.
+
+- [x] Auditar por qué el mismo enemigo parece aparecer agachado en modo solo.
+- [x] Limitar la selección forzada a QA de editor o build de desarrollo con indicadores explícitos.
+- [x] Sortear una entidad, sala y agresividad por sesión con autoridad única.
+- [x] Probar varias semillas y el inicio de los cuatro tipos en local y online.
+- [ ] Revisar y mejorar modelos Ghoul, Vampiro, Poltergeist y Espectro.
+- [x] Crear rig, skinning y animaciones para los cuatro enemigos.
+- [x] Crear clips de reposo, acecho, caminar, correr, girar, buscar, atacar y recuperación.
+- [x] Animar al Ghoul con poses articuladas de arrastre y levantamiento.
+- [x] Crear clips de reposo, marcha, carrera y marcha agachada para los avatares remotos.
+- [ ] Integrar Animator y sincronizar sus estados sin conflicto con navegación.
+- [ ] Ajustar pivotes, pies, altura, colliders, NavMeshAgent y escaleras.
+- [ ] Implementar detección por visión, ruido y comportamiento del tipo.
+- [ ] Implementar persecución, pérdida de objetivo y búsqueda de última posición.
+- [ ] Implementar ataque efectivo y validación de alcance/obstáculos.
+- [ ] Balancear velocidades, aceleración y stamina en GameConfig.
+- [ ] Diferenciar capacidades de los cuatro enemigos sin alterar sus evidencias.
+- [ ] Confinar enemigos a la casa con navegación y límites explícitos.
+- [ ] Impedir atravesar suelos/paredes por error; habilidad interior deliberada del Espectro.
+- [ ] Excluir exterior, camioneta, cadáveres y espíritus como objetivos.
+- [ ] Probar los cuatro enemigos, rutas, cacería, ataques y límites en red.
+- [ ] Compilar, documentar resultados y obtener aceptación de fase.
+
+**QA del relevo durante cacería.** En la ejecución `Logs/v208-8ce474914115` se cerró el proceso del creador con el Espectro en cacería ritual. El cliente 1 registró autoridad de IA, estado de fantasma y reloj. Los clientes 1, 2 y 3 registraron victoria en la tercera oleada. La persecución y los escondites con cuatro personas quedan pendientes.
+
+### V2-05 — Terror dinámico y objetos físicos (crítica)
+
+El director usa la autoridad del mundo de Fusion y conserva el temporizador, el evento activo y la máscara de platos rotos durante el relevo de autoridad. Usa los marcadores interiores de la mansión y los datos de cordura, distancia a compañeros, acto y actividad de la IA. Las apariciones, pasos falsos, apagones, portazos, loza, libros y televisores se presentan desde el mismo estado. Los efectos suaves se eligen en Ajustes. En `Logs/v208-horror-play.log`, Play Mode verificó la exclusión de la camioneta, seis platos colocados, el movimiento de un plato, cuatro fragmentos al romperse y una aparición forzada. Queda comparar la presentación de cada evento entre cuatro pantallas.
+
+- [x] Crear director de terror autoritativo y configurable. Compilación con el tejedor de Fusion, selección en autoridad y prueba de presentación en Play Mode.
+- [ ] Variar intensidad por fase, cordura, soledad y actividad de fantasma.
+- [ ] Implementar cooldowns, presupuesto de eventos y prevención de repetición.
+- [ ] Implementar apariciones en puertas, pasillos, espejos y cortinas.
+- [ ] Implementar sombras, siluetas y apariciones falsas de cordura.
+- [ ] Añadir respiraciones, susurros, risas, golpes y pasos falsos.
+- [ ] Añadir puertas que se abren/cierran solas y luces que parpadean.
+- [ ] Añadir apagones, TV con estática y actividad eléctrica.
+- [ ] Añadir sillas arrastradas, cuadros caídos, libros lanzados y muñecos desplazados.
+- [ ] Añadir platos y vasos rompibles, con física y estados intacto/roto.
+- [ ] Sincronizar eventos físicos y persistencia de objetos rotos sin duplicación.
+- [ ] Implementar screamers no letales con modelo, sonido y distorsión.
+- [ ] Crear variaciones por tipo, sala y contexto.
+- [ ] Separar eventos individuales de eventos compartidos; no generar evidencia falsa.
+- [ ] Prohibir eventos hostiles en base segura y evitar bloqueo de rutas esenciales.
+- [ ] Añadir ajustes de intensidad de destellos, sobresaltos y movimiento de cámara.
+- [ ] Probar eventos forzados de QA y variedad real en partidas normales de cuatro clientes.
+- [ ] Compilar, documentar cambios y obtener aceptación de fase.
+
+### V2-06 — Cacería, posesión, muerte y modo fantasma (crítica)
+
+La secuencia local de muerte incorpora manos animadas. El avatar remoto muestra el cadáver, el audio es espacial y el espíritu conserva una cámara móvil con visión de la entidad. Al morir se intentan soltar las ranuras del inventario una vez y se desactivan movimiento, herramientas, interacción y diario. La velocidad de cacería tiene un factor configurable según el tamaño del equipo. Play Mode verificó que dos solicitudes de muerte generan una sola secuencia, que el control vivo se desactiva y que el controlador espiritual se activa. Falta comprobar en red la pose y recuperación de los objetos de la víctima.
+
+- [ ] Añadir señales de inicio de cacería y progresión de intensidad.
+- [ ] Bloquear salidas durante cacería cuando sea seguro y desbloquear al terminar.
+- [ ] Coordinar persecución, escondites, alcance, animación y ataque letal.
+- [ ] Implementar estados vivo, muriendo y espíritu con transición autoritativa única.
+- [ ] Crear manos sobrenaturales 3D con rig, material y animación.
+- [ ] Mostrar manos acercándose a la cámara y cubriendo los ojos de la víctima.
+- [ ] Añadir interferencia, latidos, rostro/screamer, sonido y fundido a negro.
+- [ ] Bloquear input del vivo local sin afectar a otros clientes.
+- [ ] Mostrar ataque y cadáver a supervivientes, con audio espacial.
+- [ ] Soltar equipamiento una vez en posiciones seguras recuperables.
+- [ ] Impedir respawn de vivos y duplicación de avatares tras muerte.
+- [ ] Implementar espíritu controlable: movimiento, mirada y visión de supervivientes.
+- [ ] Permitir atravesar paredes interiores manteniendo suelo y límites.
+- [ ] Permitir ver entidad y cadáver; seguimiento opcional de supervivientes.
+- [ ] Limitar interacciones espirituales a decoración/luces no esenciales.
+- [ ] Impedir que muertos usen herramientas, registren evidencias o completen ritual.
+- [ ] Gestionar derrota por muerte total y migración de autoridad durante muerte.
+- [ ] Probar muerte en solo, host, invitados, dos muertes próximas y todos muertos.
+- [ ] Compilar, documentar cambios y obtener aceptación de fase.
+
+### V2-07 — Audio, visuales, rendimiento y balance (alta)
+
+Se añadió un sonido sintetizado de loza, control de efectos suaves, iluminación de televisor y factores de cacería para equipos pequeños. La linterna respeta los valores del perfil. La prueba de migración tomó muestras de CPU y memoria en `Logs/v208-8ce474914115/process-metrics.csv`. Los máximos de memoria residente observados fueron 154–194 MiB por proceso en modo sin gráficos. FPS, GPU y percepción de dificultad requieren prueba con renderizado.
+
+- [ ] Mejorar pasos según materiales, crujidos, golpes, respiración y susurros.
+- [ ] Mejorar sonidos de puertas, objetos rotos, gritos y latidos.
+- [ ] Crear sonidos distintivos de cada enemigo, ataque y fase de cacería.
+- [ ] Implementar audio espacial, distancia, reverberación y oclusión apropiada.
+- [ ] Revisar mezcla, volumen, subtítulos y licencias de audio.
+- [ ] Mejorar sombras, reflejos, luces, niebla y visión nocturna.
+- [ ] Mejorar interferencia, REC, zoom, cinta, batería y grabación.
+- [ ] Revisar HUD, inventario, diario, mapa y tutorial de camioneta.
+- [ ] Implementar opciones de accesibilidad de efectos y audio.
+- [ ] Optimizar meshes, texturas, LOD, pooling, luces y tráfico de red.
+- [ ] Medir FPS, CPU, GPU, memoria y latencia con cuatro clientes.
+- [ ] Balancear actividad, sustos, persecución y recursos para 1–4 jugadores.
+- [ ] Preservar noche de 180 min nominal y ofrecer perfil de prueba/demo configurable si procede.
+- [ ] Realizar pruebas humanas de miedo, variedad, claridad y dificultad; ajustar.
+- [ ] Compilar, documentar métricas y obtener aceptación de fase.
+
+### V2-08 — Integración y entrega final (obligatoria)
+
+**Resultados de integración.** Unity 6000.5.6f1 construyó dos players Windows de tres escenas. En `Logs/v208-verified.log` constan ocho casos correctos de ritual, 26 clips originales, cuatro fantasmas y 41 puertas. En `Logs/v208-b01a395b2034` los cuatro procesos cargaron el Espectro. Tres obtuvieron sal, amuleto y vela blanca respectivamente, y los cuatro registraron tres ofrendas, tres velas, tercera oleada y victoria. Distribución en `Builds/UltimaCinta-V2-08-Windows.zip`. Prueba humana en `Docs/QA_V2_08.md`.
+
+La candidata Windows incluye Bootstrap, Lobby y Mansion_Generated. La variante de desarrollo permite repetir el ritual con cuatro procesos usando `Tools/test_cooperative_ritual.ps1` y con `-HostDeparture` para desconectar al creador al detectar una cacería. La sonda acciona los componentes de stock, diario y círculo por código. El recorrido, el ritmo nominal y la aceptación requieren una partida con personas.
+
+- [ ] Verificar cinco evidencias y cuatro combinaciones de identificación.
+- [ ] Verificar diario compartido, progresión y ritual de tres oleadas.
+- [ ] Probar victoria y fallo de ritual para los cuatro tipos.
+- [ ] Probar amanecer y derrota por muerte total.
+- [ ] Probar matriz 1/2/3/4 clientes, quinto rechazado y desconexión del creador.
+- [ ] Probar sincronización de herramientas, puertas, luces, física, ataques y muerte.
+- [ ] Probar todos los recintos, escaleras, escondites y zonas seguras.
+- [ ] Realizar varias partidas normales para validar aleatoriedad y variedad.
+- [ ] Completar al menos una sesión real de cuatro personas de principio a fin.
+- [ ] Completar las cinco partidas de balance pendientes del plan original.
+- [ ] Verificar escenas, prefabs, referencias y ausencia de errores bloqueantes.
+- [ ] Compilar y generar build Windows V2 versionada.
+- [ ] Actualizar GDD/adenda, README, plano, arte, inventario de assets, audio y QA.
+- [ ] Entregar logs, rutas, pruebas, instrucciones y lista de errores conocidos.
+- [ ] Confirmar aceptación final del usuario; commit/push según AGENTS.md.
+
+## Definición de terminado V2
+
+- [ ] Cuatro jugadores reales pueden entrar, moverse, equiparse e investigar simultáneamente.
+- [ ] Modo individual jugable y selección aleatoria de los cuatro enemigos.
+- [ ] Camioneta detallada, transitable, segura y con todos los suministros iniciales.
+- [ ] Mansión ambientada, navegable y sin errores de colisión.
+- [ ] Enemigos animados, peligrosos, con ataque efectivo y límites de casa respetados.
+- [ ] Sustos variados, eventos físicos y screamers funcionales.
+- [ ] Muerte con manos animadas y modo espíritu controlable sin respawn vivo.
+- [ ] Camcorder, diario, evidencias, cordura, reloj y ritual completos.
+- [ ] Rendimiento y sincronización aceptables según hardware y pruebas registradas.
+- [ ] Prueba humana confirma que hay tensión, miedo y posibilidades justas de supervivencia.
+- [ ] Build final verificable, sin regresiones bloqueantes y con documentación actualizada.
+
+---
+
+# Historial V1 — checklist original conservada
+
+# PROGRESS — Última Cinta
+
 Checklist transcrita de `Docs/Última Cinta — GDD y checklist de desarrollo.docx`. Se marcan tareas solo después de terminarlas y probarlas.
 
 ## Fase 0 — Preparación (días 1–2)

@@ -8,19 +8,25 @@ using UltimaCinta.Data;
 namespace UltimaCinta.Ghost
 {
     [DisallowMultipleComponent]
-    public sealed class GhostWorldController : NetworkBehaviour
+    public sealed partial class GhostWorldController : NetworkBehaviour
     {
         [SerializeField] private GameConfig gameConfig;
         [SerializeField] private GhostType[] ghostTypes;
         [SerializeField] private GhostRoomMarker[] favoriteRoomMarkers;
         [SerializeField] private GhostType forcedGhostForTesting;
         [SerializeField] private bool randomizeAtStart = true;
+        [Networked] private NetworkBool NetworkSessionInitialized { get; set; }
+        [Networked] private int NetworkSeed { get; set; }
         [Networked] private int NetworkTypeIndex { get; set; }
         [Networked] private int NetworkRoomIndex { get; set; }
         [Networked] private float NetworkAggression { get; set; }
         [Networked] private int NetworkEvidenceMask { get; set; }
         [Networked] private int NetworkSelectedGhostIndex { get; set; }
+        [Networked] private int NetworkRitualSelection { get; set; }
         [Networked] private byte NetworkRitualPlacedItems { get; set; }
+        [Networked, Capacity(3)] private NetworkArray<PlayerRef> OfferingOwners => default;
+        public bool PlacedByLocalPlayer(int slot) => IsNetworkSession && slot >= 0 && slot < NetworkRitualPlacedItems &&
+            OfferingOwners[slot] == Runner.LocalPlayer;
         [Networked] private byte NetworkRitualLitCandles { get; set; }
         [Networked] private byte NetworkRitualWave { get; set; }
         [Networked] private float NetworkRitualWaveElapsed { get; set; }
@@ -31,8 +37,17 @@ namespace UltimaCinta.Ghost
         [Networked] private NetworkBool NetworkRitualItem0Picked { get; set; }
         [Networked] private NetworkBool NetworkRitualItem1Picked { get; set; }
         [Networked] private NetworkBool NetworkRitualItem2Picked { get; set; }
+        [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
+        public void RPC_DropEquipment(int itemIndex, Vector3 position, Quaternion rotation)
+        {
+            UltimaCinta.Interaction.NetworkDroppedItem.SpawnAt(itemIndex, position, rotation, Runner);
+        }
+
         private GhostAgent _agent;
+        private Transform _ritualCircle;
+        private float _nextRitualSummon;
         private NightClock _clock;
+        private GhostIndoorMap _indoorMap;
         private void Awake() => _clock = FindAnyObjectByType<NightClock>();
         private GhostType _localType;
         private GhostRoomMarker _localFavoriteRoom;
@@ -47,85 +62,79 @@ namespace UltimaCinta.Ghost
         private byte _localRitualPlacedItems;
         private byte _localRitualLitCandles;
 
-        public GhostType CurrentType => _networkStarted ? GetTypeAt(NetworkTypeIndex) : _localType;
-        public GhostRoomMarker FavoriteRoom => _networkStarted ? GetRoomAt(NetworkRoomIndex) : _localFavoriteRoom;
-        public float Aggression => _networkStarted ? NetworkAggression : _localAggression;
-        public GhostType SelectedGhost => _networkStarted ? GetTypeAt(NetworkSelectedGhostIndex) : _localSelectedGhost;
-        public int MarkedEvidenceMask => _networkStarted ? NetworkEvidenceMask : _localEvidenceMask;
-        public bool IsNetworkSession => _networkStarted;
-        public bool HasRitualAuthority => !_networkStarted || HasStateAuthority;
-        public int RitualPlacedItems => _networkStarted ? NetworkRitualPlacedItems : _localRitualPlacedItems;
-        public int RitualLitCandles => _networkStarted ? NetworkRitualLitCandles : _localRitualLitCandles;
-        public int RitualWave => _networkStarted ? NetworkRitualWave : 0;
-        public bool RitualActive => _networkStarted && NetworkRitualActive;
-        public bool RitualWavesComplete => _networkStarted && NetworkRitualWavesComplete;
-        public bool RitualFailed => _networkStarted && NetworkRitualFailed;
-        public bool RitualVictory => _networkStarted && NetworkRitualVictory;
+        public GhostType CurrentType => IsNetworkSession ? (NetworkSessionInitialized ? GetTypeAt(NetworkTypeIndex) : null) : _localType;
+        public GhostRoomMarker FavoriteRoom => IsNetworkSession ? (NetworkSessionInitialized ? GetRoomAt(NetworkRoomIndex) : null) : _localFavoriteRoom;
+        public float Aggression => IsNetworkSession ? NetworkAggression : _localAggression;
+        public GhostType SelectedGhost => IsNetworkSession ? GetTypeAt(NetworkSelectedGhostIndex) : _localSelectedGhost;
+        public int MarkedEvidenceMask => IsNetworkSession ? NetworkEvidenceMask : _localEvidenceMask;
+        public bool IsNetworkSession => _networkStarted && StateBufferIsValid;
+        public bool HasRitualAuthority => !IsNetworkSession || HasStateAuthority;
+        public int RitualPlacedItems => IsNetworkSession ? NetworkRitualPlacedItems : _localRitualPlacedItems;
+        public int RitualLitCandles => IsNetworkSession ? NetworkRitualLitCandles : _localRitualLitCandles;
+        public int RitualWave => IsNetworkSession ? NetworkRitualWave : 0;
+        public bool RitualActive => IsNetworkSession && NetworkRitualActive;
+        public bool RitualWavesComplete => IsNetworkSession && NetworkRitualWavesComplete;
+        public bool RitualFailed => IsNetworkSession && NetworkRitualFailed;
+        public bool RitualVictory => IsNetworkSession && NetworkRitualVictory;
         public bool IsRitualItemPicked(int index) => index switch
         {
-            0 => _networkStarted && NetworkRitualItem0Picked,
-            1 => _networkStarted && NetworkRitualItem1Picked,
-            2 => _networkStarted && NetworkRitualItem2Picked,
+            0 => IsNetworkSession && NetworkRitualItem0Picked,
+            1 => IsNetworkSession && NetworkRitualItem1Picked,
+            2 => IsNetworkSession && NetworkRitualItem2Picked,
             _ => true
         };
         public GhostAgent Agent => _agent;
         public GameConfig Config => gameConfig;
+        internal GhostIndoorMap IndoorMap => _indoorMap ??= new GhostIndoorMap(gameObject.scene);
 
         private void Start()
         {
-            if (randomizeAtStart && !_networkStarted) InitializeSession();
+            if (randomizeAtStart && !IsNetworkSession) InitializeSession();
         }
 
         public override void Spawned()
         {
             _networkStarted = true;
             _lastStateAuthority = HasStateAuthority;
-            if (HasStateAuthority)
+            if (HasStateAuthority && !NetworkSessionInitialized)
             {
                 NetworkEvidenceMask = 0;
                 NetworkSelectedGhostIndex = -1;
                 InitializeSession();
             }
-            _activated = false;
+            // Si ya existe un fantasma (p. ej. tras migrar la autoridad) no se genera otro.
+            _activated = FindFirstObjectByType<GhostAgent>() != null;
+        }
+
+        public override void Despawned(NetworkRunner runner, bool hasState)
+        {
+            EndScare();
+            _networkStarted = false;
+            _localType = null;
+            _localFavoriteRoom = null;
+            _localAggression = 0f;
         }
 
         public override void FixedUpdateNetwork()
         {
-            if (!_networkStarted) return;
+            if (!IsNetworkSession) return;
             if (HasStateAuthority != _lastStateAuthority)
             {
                 _lastStateAuthority = HasStateAuthority;
                 Debug.Log($"[Fusion] Autoridad del estado del fantasma transferida: activa={_lastStateAuthority}.", this);
             }
             if (!HasStateAuthority) return;
+            if (!NetworkSessionInitialized) InitializeSession();
             var clock = _clock;
-            if (!NetworkRitualActive && !NetworkRitualWavesComplete &&
-                NetworkRitualPlacedItems >= 3 && NetworkRitualLitCandles >= 3 &&
-                clock != null && clock.Act == NightAct.Ritual)
+            if (clock != null && !clock.HasEnded)
             {
-                ActivateForRitual();
-                NetworkRitualActive = true;
-                NetworkRitualWave = 0;
-                NetworkRitualWaveElapsed = 0f;
-                TriggerNetworkRitualWave();
-            }
-            if (NetworkRitualActive && gameConfig != null && gameConfig.RitualWaveDurationSeconds > 0f)
-            {
-                NetworkRitualWaveElapsed += Runner.DeltaTime;
-                if (NetworkRitualWaveElapsed >= gameConfig.RitualWaveDurationSeconds)
-                {
-                    NetworkRitualWaveElapsed = 0f;
-                    if (NetworkRitualWave < 2) NetworkRitualWave++;
-                    else
-                    {
-                        NetworkRitualActive = false;
-                        NetworkRitualWavesComplete = true;
-                    }
-                    if (NetworkRitualActive) TriggerNetworkRitualWave();
-                }
+                TickFootageOnline();
+                TickNetworkScares();
+                BeginRitual();
+                if (gameConfig != null) AdvanceRitual(Runner.DeltaTime, gameConfig.RitualWaveDurationSeconds);
             }
             if (!NetworkRitualWavesComplete || NetworkRitualFailed || NetworkRitualVictory) return;
-            NetworkRitualVictory = SelectedGhost == CurrentType;
+            NetworkRitualVictory = GetTypeAt(NetworkRitualSelection) == CurrentType;
             NetworkRitualFailed = !NetworkRitualVictory;
             if (NetworkRitualVictory) clock?.FinishVictory();
             else Agent?.Enrage(gameConfig != null ? gameConfig.RitualFailureSpeedMultiplier : 1f);
@@ -133,12 +142,15 @@ namespace UltimaCinta.Ghost
 
         private void Update()
         {
-            if (_networkStarted && !HasStateAuthority) return;
+            UpdateFootage();
+            UpdateScarePresentation();
+            InitializeRegisteredAgent();
+            if (IsNetworkSession && !HasStateAuthority) return;
             if (_activated || FavoriteRoom == null || gameConfig == null) return;
             _playerRefreshTimer -= Time.deltaTime;
             if (_playerRefreshTimer <= 0f)
             {
-                if (_networkStarted)
+                if (IsNetworkSession)
                 {
                     var avatars = FindObjectsByType<UltimaCinta.Player.NetworkPlayerAvatar>(FindObjectsSortMode.None);
                     _players = new Transform[avatars.Length];
@@ -163,29 +175,37 @@ namespace UltimaCinta.Ghost
 
         public void InitializeSession()
         {
+            var online = IsNetworkSession;
+            if (online ? !HasStateAuthority || NetworkSessionInitialized : _localType != null) return;
+            if (!online && Application.isPlaying && NetworkRunner.Instances.Any(runner =>
+                runner != null && runner.IsRunning && runner.GameMode == GameMode.Shared)) return;
             if (ghostTypes == null || ghostTypes.Length == 0 || favoriteRoomMarkers == null || favoriteRoomMarkers.Length == 0)
             {
                 Debug.LogError("GhostWorldController necesita GhostType y GhostRoomMarker asignados.", this);
                 return;
             }
 
-            var typeIndex = forcedGhostForTesting != null ? System.Array.IndexOf(ghostTypes, forcedGhostForTesting) : UnityEngine.Random.Range(0, ghostTypes.Length);
-            if (typeIndex < 0) typeIndex = UnityEngine.Random.Range(0, ghostTypes.Length);
-            var roomIndex = UnityEngine.Random.Range(0, favoriteRoomMarkers.Length);
-            var aggression = gameConfig == null ? 0.5f : UnityEngine.Random.Range(gameConfig.GhostHuntStartAggressionMinimum, gameConfig.GhostHuntStartAggressionMaximum);
+            var (seed, typeIndex, roomIndex, aggression) = GhostSessionDraw.Choose(ghostTypes, favoriteRoomMarkers.Length,
+                gameConfig != null ? gameConfig.GhostHuntStartAggressionMinimum : 0.5f,
+                gameConfig != null ? gameConfig.GhostHuntStartAggressionMaximum : 0.5f, forcedGhostForTesting);
 
-            if (_networkStarted)
+            if (online)
             {
-                if (!HasStateAuthority) return;
+                NetworkSeed = seed;
                 NetworkTypeIndex = typeIndex;
                 NetworkRoomIndex = roomIndex;
                 NetworkAggression = aggression;
+                NetworkSessionInitialized = true;
             }
+            StartChapter(online);
+            localArchiveSeed = seed;
             _localType = ghostTypes[typeIndex];
             _localFavoriteRoom = favoriteRoomMarkers[roomIndex];
             _localAggression = aggression;
             _activated = false;
 
+            if (GhostSessionDraw.QaEnabled)
+                Debug.Log($"[V2-04 QA] Sorteo semilla={seed} tipo={CurrentType?.DisplayName} sala={FavoriteRoom?.RoomName} agresividad={aggression:0.000}", this);
             if (CurrentType.GhostPrefab == null)
                 Debug.LogError($"GhostType {CurrentType.DisplayName} no tiene prefab asignado.", CurrentType);
         }
@@ -194,13 +214,19 @@ namespace UltimaCinta.Ghost
         {
             _agent = agent;
             if (agent != null) _activated = true;
-            if (agent != null && CurrentType != null && !_agent.IsInitialized)
-                agent.Initialize(CurrentType, gameConfig, FavoriteRoom, Aggression);
+            InitializeRegisteredAgent();
+        }
+
+        private void InitializeRegisteredAgent()
+        {
+            if (_agent == null || _agent.IsInitialized) return;
+            var type = CurrentType;
+            if (type != null) _agent.Initialize(type, gameConfig, FavoriteRoom, Aggression);
         }
 
         public void MarkEvidence(GhostEvidence evidence)
         {
-            if (!_networkStarted)
+            if (!IsNetworkSession)
             {
                 _localEvidenceMask |= 1 << (int)evidence;
                 return;
@@ -213,7 +239,7 @@ namespace UltimaCinta.Ghost
         {
             var index = ghostTypes == null ? -1 : Array.IndexOf(ghostTypes, ghost);
             if (index < 0) return;
-            if (!_networkStarted) _localSelectedGhost = ghost;
+            if (!IsNetworkSession) _localSelectedGhost = ghost;
             else if (HasStateAuthority) NetworkSelectedGhostIndex = index;
             else RPC_SelectGhost(index);
         }
@@ -234,30 +260,31 @@ namespace UltimaCinta.Ghost
 
         private void AddEvidence(GhostEvidence evidence) => NetworkEvidenceMask |= 1 << (int)evidence;
 
-        public void RequestRitualItemPlacement()
+        public void RequestRitualItemPlacement(int slot)
         {
-            if (!_networkStarted) { _localRitualPlacedItems = (byte)Mathf.Min(3, _localRitualPlacedItems + 1); return; }
-            if (HasStateAuthority) AddRitualItem(); else RPC_PlaceRitualItem();
+            if (!IsNetworkSession) { _localRitualPlacedItems = (byte)Mathf.Min(3, _localRitualPlacedItems + 1); return; }
+            if (HasStateAuthority) AddRitualItem(slot, Runner.LocalPlayer); else RPC_PlaceRitualItem(slot);
         }
 
-        public void RequestRitualCandleLighting()
+        public void RequestRitualCandleLighting(int slot)
         {
-            if (!_networkStarted) { _localRitualLitCandles = (byte)Mathf.Min(3, _localRitualLitCandles + 1); return; }
-            if (HasStateAuthority) AddRitualCandle(); else RPC_LightRitualCandle();
+            if (!IsNetworkSession) { _localRitualLitCandles = (byte)Mathf.Min(3, _localRitualLitCandles + 1); return; }
+            if (HasStateAuthority) AddRitualCandle(slot); else RPC_LightRitualCandle(slot);
         }
 
         public void RequestRitualItemPickup(int index)
         {
-            if (index < 0 || index >= 3 || !_networkStarted) return;
+            if (index < 0 || index >= 3 || !IsNetworkSession) return;
             if (HasStateAuthority) MarkRitualItemPicked(index);
             else RPC_PickRitualItem(index);
         }
 
         public void BeginRitual()
         {
-            if (!_networkStarted || !HasStateAuthority || NetworkRitualActive || NetworkRitualWavesComplete) return;
-            if (NetworkRitualPlacedItems < 3 || NetworkRitualLitCandles < 3) return;
-            ActivateForRitual();
+            if (!IsNetworkSession || !HasStateAuthority || NetworkRitualActive || NetworkRitualWavesComplete) return;
+            if (NetworkRitualPlacedItems < 3 || NetworkRitualLitCandles < 3 ||
+                SelectedGhost == null || !TrySummonAtRitualCircle()) return;
+            NetworkRitualSelection = NetworkSelectedGhostIndex;
             NetworkRitualActive = true;
             NetworkRitualWave = 0;
             NetworkRitualWaveElapsed = 0f;
@@ -266,7 +293,7 @@ namespace UltimaCinta.Ghost
 
         public void AdvanceRitual(float deltaTime, float waveDuration)
         {
-            if (!_networkStarted || !HasStateAuthority || !NetworkRitualActive || waveDuration <= 0f) return;
+            if (!IsNetworkSession || !HasStateAuthority || !NetworkRitualActive || waveDuration <= 0f) return;
             NetworkRitualWaveElapsed += deltaTime;
             if (NetworkRitualWaveElapsed < waveDuration) return;
             NetworkRitualWaveElapsed = 0f;
@@ -279,9 +306,37 @@ namespace UltimaCinta.Ghost
             if (NetworkRitualActive) TriggerNetworkRitualWave();
         }
 
+        public void SetRitualCircle(Transform circle) => _ritualCircle = circle;
+
+        public bool TrySummonAtRitualCircle()
+        {
+            if (_ritualCircle == null || CurrentType == null || (IsNetworkSession && !HasStateAuthority) ||
+                Time.unscaledTime < _nextRitualSummon) return false;
+
+            var center = _ritualCircle.position;
+            foreach (var direction in new[] { _ritualCircle.forward, _ritualCircle.right, -_ritualCircle.forward, -_ritualCircle.right })
+            {
+                if (!NavMesh.SamplePosition(center + direction * 2.1f, out var hit, 0.85f, NavMesh.AllAreas) ||
+                    Mathf.Abs(hit.position.y - center.y) > 0.85f ||
+                    Physics.Linecast(center + Vector3.up, hit.position + Vector3.up, Physics.DefaultRaycastLayers,
+                        QueryTriggerInteraction.Ignore)) continue;
+
+                _agent = _agent != null ? _agent : FindAnyObjectByType<GhostAgent>();
+                var facing = Quaternion.LookRotation(-direction, Vector3.up);
+                if (_agent == null)
+                {
+                    SpawnAgent(hit.position, facing);
+                    if (_agent != null && _agent.IsInitialized) return true;
+                }
+                else if (_agent.MoveToRitual(hit.position, facing)) return true;
+            }
+            _nextRitualSummon = Time.unscaledTime + 1f;
+            return false;
+        }
+
         public void ActivateForRitual()
         {
-            if (_networkStarted && !HasStateAuthority) return;
+            if (IsNetworkSession && !HasStateAuthority) return;
             ActivateAtFavoriteRoom();
         }
 
@@ -295,16 +350,16 @@ namespace UltimaCinta.Ghost
 
         public void ResolveRitual(bool victory)
         {
-            if (!_networkStarted || !HasStateAuthority || !NetworkRitualWavesComplete) return;
+            if (!IsNetworkSession || !HasStateAuthority || !NetworkRitualWavesComplete) return;
             NetworkRitualVictory = victory;
             NetworkRitualFailed = !victory;
         }
 
         [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
-        private void RPC_PlaceRitualItem() => AddRitualItem();
+        private void RPC_PlaceRitualItem(int slot, RpcInfo info = default) => AddRitualItem(slot, info.Source);
 
         [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
-        private void RPC_LightRitualCandle() => AddRitualCandle();
+        private void RPC_LightRitualCandle(int slot) => AddRitualCandle(slot);
 
         [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
         private void RPC_PickRitualItem(int index) => MarkRitualItemPicked(index);
@@ -320,27 +375,38 @@ namespace UltimaCinta.Ghost
             }
         }
 
-        private void AddRitualItem()
+        private void AddRitualItem(int slot, PlayerRef claimant)
         {
-            if (HasStateAuthority && NetworkRitualPlacedItems < 3) NetworkRitualPlacedItems++;
+            if (!HasStateAuthority || slot != NetworkRitualPlacedItems || slot >= 3) return;
+            OfferingOwners.Set(slot, claimant);
+            NetworkRitualPlacedItems++;
         }
 
-        private void AddRitualCandle()
+        private void AddRitualCandle(int slot)
         {
-            if (HasStateAuthority && NetworkRitualPlacedItems >= 3 && NetworkRitualLitCandles < 3)
+            if (HasStateAuthority && NetworkRitualPlacedItems >= 3 && slot == NetworkRitualLitCandles && slot < 3)
                 NetworkRitualLitCandles++;
         }
 
         private void ActivateAtFavoriteRoom()
         {
             if (_activated || FavoriteRoom == null || CurrentType == null || CurrentType.GhostPrefab == null) return;
-            _activated = true;
+            var existing = FindFirstObjectByType<GhostAgent>();
+            if (existing != null)
+            {
+                _agent = existing;
+                _activated = true;
+                return;
+            }
             var position = FavoriteRoom.transform.position;
-            if (gameConfig != null && gameConfig.GhostHearingRange > 0f &&
-                NavMesh.SamplePosition(position, out var navMeshHit, gameConfig.GhostHearingRange, NavMesh.AllAreas))
-                position = navMeshHit.position;
-            var rotation = FavoriteRoom.transform.rotation;
-            if (_networkStarted)
+            if (!IndoorMap.TrySampleNearRoomMarker(position, out var destination)) return;
+            SpawnAgent(destination, FavoriteRoom.transform.rotation);
+        }
+
+        private void SpawnAgent(Vector3 position, Quaternion rotation)
+        {
+            if (CurrentType == null || CurrentType.GhostPrefab == null) return;
+            if (IsNetworkSession)
             {
                 var ghostObject = Runner.Spawn(CurrentType.GhostPrefab, position, rotation, null,
                     (runner, spawnedObject) => spawnedObject.GetComponent<GhostAgent>()?.Initialize(CurrentType, gameConfig, FavoriteRoom, Aggression));
@@ -353,6 +419,7 @@ namespace UltimaCinta.Ghost
                 if (_agent == null) _agent = ghost.AddComponent<GhostAgent>();
                 _agent.Initialize(CurrentType, gameConfig, FavoriteRoom, Aggression);
             }
+            _activated = _agent != null;
         }
 
         private GhostType GetTypeAt(int index) => ghostTypes != null && index >= 0 && index < ghostTypes.Length ? ghostTypes[index] : null;

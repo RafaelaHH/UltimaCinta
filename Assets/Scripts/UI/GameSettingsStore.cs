@@ -17,6 +17,12 @@ namespace UltimaCinta.UI
                 config != null ? config.Audio.SensitivityMultiplierMinimum : 0.5f,
                 config != null ? config.Audio.SensitivityMultiplierMaximum : 2f);
 
+        public static bool ReducedScares
+        {
+            get => PlayerPrefs.GetInt("ultima-cinta.reduced-scares", 0) != 0;
+            set => PlayerPrefs.SetInt("ultima-cinta.reduced-scares", value ? 1 : 0);
+        }
+
         public static bool SubtitlesEnabled => PlayerPrefs.GetInt(SubtitlesKey, 1) != 0;
 
         public static void SetMasterVolume(float value)

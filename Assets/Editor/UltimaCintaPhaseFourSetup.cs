@@ -158,6 +158,8 @@ namespace UltimaCinta.Editor
             ritual.Configure(config, world, journal, clock, itemTransforms, circle, candles);
             circleInteraction.Configure(ritual);
             clock.Configure(config);
+            var supplies = Object.FindAnyObjectByType<VanSupplyInteractable>();
+            if (supplies != null && supplies.UsesSharedStock) UltimaCintaVanStockSetup.RequireHouseKeys(clock);
             var endScreen = clockObject.GetComponent<UltimaCinta.UI.GameEndScreen>();
             if (endScreen == null) endScreen = clockObject.AddComponent<UltimaCinta.UI.GameEndScreen>();
             endScreen.Configure(clock);

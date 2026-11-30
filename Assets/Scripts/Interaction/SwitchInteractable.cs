@@ -19,6 +19,14 @@ namespace UltimaCinta.Interaction
         private Coroutine flashRoutine;
         private bool _on = true;
         private bool yaFallo;
+        private bool _blackout;
+        internal void SetBlackout(bool blackout)
+        {
+            if (_blackout == blackout) return;
+            _blackout = blackout;
+            SetLightState(_on);
+        }
+
         private bool hasPower = true;
         private bool? _lastAppliedState;
         private bool _networkStarted;
@@ -170,7 +178,7 @@ namespace UltimaCinta.Interaction
                 NetworkOn = enabled;
                 NetworkFailed = yaFallo;
             }
-            var poweredState = enabled && hasPower;
+            var poweredState = enabled && hasPower && !_blackout;
             if (_lastAppliedState == poweredState) return;
             _lastAppliedState = poweredState;
             if (controlledLight != null) controlledLight.enabled = poweredState;

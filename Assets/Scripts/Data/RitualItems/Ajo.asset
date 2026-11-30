@@ -13,5 +13,5 @@ MonoBehaviour:
   m_Name: Ajo
   m_EditorClassIdentifier: Assembly-CSharp::UltimaCinta.Data.InventoryItem
   displayName: Ajo
-  visualPrefab: {fileID: 919132149155446097, guid: 471a0c739bc6eec4aac873e176d1fd1b, type: 3}
+  visualPrefab: {fileID: 919132149155446097, guid: 8246a42015774c143b2105831281d996, type: 3}
   kind: 0

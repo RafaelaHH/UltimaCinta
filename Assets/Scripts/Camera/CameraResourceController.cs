@@ -79,11 +79,20 @@ namespace UltimaCinta.CameraSystem
         }
         public bool RestoreBattery()
         {
-            if (gameConfig == null || _inventory == null || !_inventory.HasCamcorder || _tapeMinutes <= 0f ||
+            if (gameConfig == null || _inventory == null || !_inventory.HasCamcorder ||
                 _batteryMinutes >= gameConfig.BatteryDurationMinutes) return false;
             _batteryMinutes = Mathf.Min(gameConfig.BatteryDurationMinutes,
                 _batteryMinutes + gameConfig.BatteryDurationMinutes * gameConfig.CameraBatteryRefillFraction);
-            _powered = _batteryMinutes > 0f;
+            _powered = _batteryMinutes > 0f && _tapeMinutes > 0f;
+            ResourcesChanged?.Invoke();
+            return true;
+        }
+        public bool ReplaceTape()
+        {
+            if (gameConfig == null || _inventory == null || !_inventory.HasCamcorder ||
+                _tapeMinutes >= gameConfig.TapeDurationMinutes) return false;
+            _tapeMinutes = gameConfig.TapeDurationMinutes;
+            _powered = _batteryMinutes > 0f && _tapeMinutes > 0f;
             ResourcesChanged?.Invoke();
             return true;
         }

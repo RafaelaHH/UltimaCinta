@@ -11,44 +11,26 @@ namespace UltimaCinta.Audio
         private static readonly AudioClip[] Footsteps = new AudioClip[3];
         private static readonly Dictionary<GhostSoundProfile, AudioClip[]> GhostCues = new Dictionary<GhostSoundProfile, AudioClip[]>();
         private static AudioClip _heartbeat;
-        private static AudioClip _roomTone;
         private static AudioClip _doorOpen;
         private static AudioClip _doorClose;
         private static AudioClip _pickup;
         private static AudioClip _uiClick;
         private static AudioClip _milestone;
+        private static AudioClip _ceramic;
+        public static AudioClip CeramicBreak() => _ceramic ??= Resources.Load<AudioClip>("ArchiveAudio/Caida") ?? CreateClip("Loza rota", .58f, p =>
+        {
+            float ring = Mathf.Sin(2f * Mathf.PI * p * 1067f) + .6f * Mathf.Sin(2f * Mathf.PI * p * 1713f);
+            float shards = Noise((int)(p * SampleRate)) * Mathf.Abs(Mathf.Sin(p * 31f));
+            return (ring * .32f + shards * .7f) * Mathf.Exp(-p * 7f) * Fade(p, .002f);
+        });
 
         public static AudioClip Footstep(int variant)
         {
             var index = Mathf.Abs(variant % Footsteps.Length);
-            return Footsteps[index] ??= CreateClip($"Pisada {index + 1}", 0.16f, progress =>
-            {
-                var noise = Noise(index * 173 + (int)(progress * 4096f));
-                var decay = Mathf.Exp(-progress * 22f);
-                var thud = Mathf.Sin(Mathf.PI * 2f * Mathf.Lerp(82f, 44f, progress) * progress) * decay * 0.55f;
-                var grit = Mathf.Sin(progress * Mathf.PI * 2f * (510f + index * 65f)) * decay * 0.12f;
-                return (thud + grit + noise * decay * 0.28f) * Fade(progress, 0.01f);
-            });
+            return Footsteps[index] ??= Resources.Load<AudioClip>($"ArchiveAudio/Paso{index + 1}");
         }
 
-        public static AudioClip Heartbeat() => _heartbeat ??= CreateClip("Latido doble", 0.34f, progress =>
-        {
-            var first = Pulse(progress, 0.08f, 0.28f);
-            var second = Pulse(progress, 0.39f, 0.66f) * 0.78f;
-            var pulse = Mathf.Max(first, second);
-            var tone = Mathf.Sin(progress * Mathf.PI * 2f * 54f) * pulse * 0.65f;
-            var click = Noise((int)(progress * 4096f)) * pulse * 0.2f;
-            return (tone + click) * Fade(progress, 0.012f);
-        });
-
-        public static AudioClip RoomTone() => _roomTone ??= CreateClip("Tono de habitación", 6f, progress =>
-        {
-            var sampleIndex = (int)(progress * 6f * SampleRate);
-            var white = Noise(sampleIndex);
-            var lowNoise = Noise(sampleIndex / 6) * 0.55f + Noise(sampleIndex / 17) * 0.3f;
-            var swell = 0.82f + Mathf.Sin(progress * Mathf.PI * 2f) * 0.18f;
-            return (lowNoise * 0.12f + white * 0.018f) * swell * Fade(progress, 0.01f);
-        });
+        public static AudioClip Heartbeat() => _heartbeat ??= Resources.Load<AudioClip>("ArchiveAudio/Latido");
 
         private static AudioClip _impact;
         public static AudioClip Impact() => _impact ??= CreateClip("Golpe de madera y metal", 0.7f, p =>
@@ -136,13 +118,6 @@ namespace UltimaCinta.Audio
             var clip = AudioClip.Create(name, sampleCount, 1, SampleRate, false);
             clip.SetData(samples, 0);
             return clip;
-        }
-
-        private static float Pulse(float progress, float start, float end)
-        {
-            if (progress < start || progress > end) return 0f;
-            var normalized = (progress - start) / (end - start);
-            return Mathf.Sin(normalized * Mathf.PI) * Mathf.Exp(-normalized * 3.4f);
         }
 
         private static float Fade(float progress, float fadeLength)

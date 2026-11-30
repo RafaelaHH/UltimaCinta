@@ -21,10 +21,17 @@ MonoBehaviour:
     <FlickerRange>k__BackingField: 9
     <FlickerInterval>k__BackingField: 0.12
     <NavigationRefresh>k__BackingField: 4
+    <GhostSearchSeconds>k__BackingField: 6
     <PropEventInterval>k__BackingField: 16
     <CabinWidth>k__BackingField: 3.6
     <CabinLength>k__BackingField: 6.4
     <CabinHeight>k__BackingField: 2.8
+    <VanToolStock>k__BackingField: 4
+    <VanBatteryStock>k__BackingField: 12
+    <VanTapeStock>k__BackingField: 8
+    <VanPillsStock>k__BackingField: 8
+    <VanEntryLightIntensity>k__BackingField: 1.2
+    <VanEntryLightRange>k__BackingField: 5
     <RecordingFramesPerSecond>k__BackingField: 2
     <RecordingWidth>k__BackingField: 320
     <RecordingJpegQuality>k__BackingField: 55
@@ -32,10 +39,18 @@ MonoBehaviour:
     <MonitorFarClip>k__BackingField: 45
     <LightCullDistance>k__BackingField: 24
     <TargetFrameRate>k__BackingField: 60
-  realNightDurationMinutes: 180
+  scareDoorRange: 3
+  quietScareInterval: 64
+  intenseScareInterval: 21
+  scareRoomRange: 12
+  scareDuration: 2.4
+  soloHuntSpeedFactor: 0.88
+  chapterFootageMinutes: 60
+  realNightDurationMinutes: 480
   gameNightDurationHours: 8
   gameMinutesPerRealMinute: 2.7
   nightStartHour: 22
+  arrivalDurationSeconds: 300
   groundFloorStartHour: 22.5
   upperFloorUnlockHour: 0.5
   basementUnlockHour: 3
@@ -77,14 +92,18 @@ MonoBehaviour:
   ghostRestDurationSeconds: 12
   ghostHuntDurationMinimumSeconds: 45
   ghostHuntDurationMaximumSeconds: 90
-  ghostHuntCooldownSeconds: 30
+  ghostHuntCooldownSeconds: 24
+  ghostHuntWarningSeconds: 3
+  ghostAttackContactSeconds: 0.9
+  deathSequenceSeconds: 3.5
   ghostInitialHuntGraceSeconds: 75
-  ghostMovementSpeedMultiplier: 0.5
+  ghostMovementSpeedMultiplier: 1
+  ghostHuntSpeedBoost: 1.6
   ghostPostHuntRetreatSeconds: 50
   ghostHuntDistance: 1.4
   ghostHuntStartAggressionMinimum: 0.25
   ghostHuntStartAggressionMaximum: 0.75
-  ghostHuntStartDistance: 18
+  ghostHuntStartDistance: 21
   ghostScreamerRangeMeters: 6
   ghostScreamerDurationSeconds: 0.9
   ghostScreamerAudioVolume: 0.9
@@ -92,7 +111,7 @@ MonoBehaviour:
   ghostInterferenceRange: 16
   ghostHearingRange: 14
   ghostSanityDrainPerSecond: 0.3
-  sanityDarknessDrainPerSecond: 0.1
+  sanityDarknessDrainPerSecond: 0.13
   sanityLightRecoveryPerSecond: 0.08
   sanityCompanionRecoveryPerSecond: 0.04
   hallucinationSanityThreshold: 40

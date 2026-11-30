@@ -6,11 +6,23 @@ namespace UltimaCinta.Data
     {
         [SerializeField] private GameAtmosphereConfig atmosphere = new GameAtmosphereConfig();
         public GameAtmosphereConfig Atmosphere => atmosphere;
+        [Header("Director de terror")]
+        [SerializeField, Min(1f)] private float scareDoorRange = 3f;
+        public float ScareDoorRange => scareDoorRange;
+        [Min(2f)] public float quietScareInterval = 64f;
+        [Min(2f)] public float intenseScareInterval = 21f;
+        [Min(1f)] public float scareRoomRange = 12f;
+        [Min(0.1f)] public float scareDuration = 2.4f;
+        [Range(0.5f, 1f)] public float soloHuntSpeedFactor = 0.88f;
         [Header("Night")]
+        [SerializeField, Min(1)] private int chapterFootageMinutes = 60;
+        public int ChapterFootageSeconds => chapterFootageMinutes * 60;
         [SerializeField, Min(0f)] private float realNightDurationMinutes;
         [SerializeField, Min(0f)] private float gameNightDurationHours;
         [SerializeField, Min(0f)] private float gameMinutesPerRealMinute = 2.7f;
         [SerializeField, Range(0f, 23.99f)] private float nightStartHour = 22f;
+        [SerializeField, Min(0f)] private float arrivalDurationSeconds;
+        public float ArrivalDurationSeconds => arrivalDurationSeconds;
         [SerializeField, Range(0f, 23.99f)] private float groundFloorStartHour = 22.5f;
         [SerializeField, Range(0f, 23.99f)] private float upperFloorUnlockHour = 0.5f;
         [SerializeField, Range(0f, 23.99f)] private float basementUnlockHour = 3f;
@@ -57,8 +69,16 @@ namespace UltimaCinta.Data
         [SerializeField, Min(0f)] private float ghostHuntDurationMinimumSeconds = 45f;
         [SerializeField, Min(0f)] private float ghostHuntDurationMaximumSeconds = 90f;
         [SerializeField, Min(0f)] private float ghostHuntCooldownSeconds = 30f;
+        [SerializeField, Min(0f)] private float ghostHuntWarningSeconds = 3f;
+        [SerializeField, Min(0f)] private float ghostAttackContactSeconds = 0.9f;
+        [SerializeField, Min(0.5f)] private float deathSequenceSeconds = 3.5f;
+        public float GhostHuntWarningSeconds => ghostHuntWarningSeconds;
+        public float GhostAttackContactSeconds => ghostAttackContactSeconds;
+        public float DeathSequenceSeconds => deathSequenceSeconds;
+
         [SerializeField, Min(0f)] private float ghostInitialHuntGraceSeconds = 75f;
-        [SerializeField, Min(0f)] private float ghostMovementSpeedMultiplier = 0.5f;
+        [SerializeField, Min(0f)] private float ghostMovementSpeedMultiplier = 1f;
+        [SerializeField, Min(1f)] private float ghostHuntSpeedBoost = 1.5f;
         [SerializeField, Min(0f)] private float ghostPostHuntRetreatSeconds = 50f;
         [SerializeField, Min(0f)] private float ghostHuntDistance = 1.4f;
         [SerializeField, Min(0f)] private float ghostHuntStartAggressionMinimum = 0.25f;
@@ -163,6 +183,7 @@ namespace UltimaCinta.Data
         public float GhostHuntCooldownSeconds => ghostHuntCooldownSeconds;
         public float GhostInitialHuntGraceSeconds => ghostInitialHuntGraceSeconds;
         public float GhostMovementSpeedMultiplier => ghostMovementSpeedMultiplier;
+        public float GhostHuntSpeedBoost => ghostHuntSpeedBoost;
         public float GhostPostHuntRetreatSeconds => ghostPostHuntRetreatSeconds;
         public float GhostHuntDistance => ghostHuntDistance;
         public float GhostHuntStartAggressionMinimum => ghostHuntStartAggressionMinimum;

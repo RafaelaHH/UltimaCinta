@@ -49,6 +49,7 @@ public static class UltimaCintaHorrorSetup
                     instance.SetActive(false);
                 }
             }
+            UltimaCinta.Editor.GhostRigBuilder.BuildRemotePlayers(playerRoot);
             PrefabUtility.SaveAsPrefabAsset(playerRoot, path);
         }
         finally { PrefabUtility.UnloadPrefabContents(playerRoot); }

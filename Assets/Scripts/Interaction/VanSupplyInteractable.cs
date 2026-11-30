@@ -13,7 +13,19 @@ namespace UltimaCinta.Interaction
         private readonly List<Collider> _vehicleColliders = new List<Collider>();
         private readonly List<bool> _vehicleColliderStates = new List<bool>();
         [SerializeField] private UltimaCinta.Data.GameConfig gameConfig;
+        [SerializeField] private bool useSharedStock;
+        [SerializeField] private UltimaCinta.Data.InventoryItem journalModel;
+        internal UltimaCinta.Data.InventoryItem JournalModel => journalModel;
+        public bool UsesSharedStock => useSharedStock;
         public UltimaCinta.Data.GameConfig Config => gameConfig;
+        internal IReadOnlyList<PickupInteractable> Supplies => _supplies;
+
+        public void ConfigureSharedStock(UltimaCinta.Data.GameConfig config, UltimaCinta.Data.InventoryItem journal)
+        {
+            gameConfig = config;
+            useSharedStock = true;
+            journalModel = journal;
+        }
         private readonly List<PlayerReturnState> _occupants = new List<PlayerReturnState>(4);
         private BoxCollider _vanTrigger;
         private bool _vanTriggerWasEnabled;
@@ -21,9 +33,24 @@ namespace UltimaCinta.Interaction
 
         public string Prompt => _occupants.Count == 0 ? "E — abrir acceso de la camioneta" : "E — entrar / salir de la camioneta";
 
+        public bool TryGetInvestigatorPose(int slot, out Vector3 position, out Quaternion rotation)
+        {
+            position = default;
+            rotation = default;
+            if (_interiorRoot == null) return false;
+            position = VanCabinBuilder.InteriorPosition(_vanTrigger, slot);
+            rotation = VanCabinBuilder.EntryRotation(_vanTrigger) * Quaternion.Euler(0f, 180f, 0f);
+            return true;
+        }
+
+        public bool ContainsInvestigator(Vector3 position) =>
+            _interiorRoot != null && VanCabinBuilder.ContainsInvestigator(this, _vanTrigger, _interiorRoot.transform, position);
+
         public bool IsOccupant(GameObject player)
         {
             if (player == null) return false;
+            if (UsesPhysicalAccess(player))
+                return ContainsInvestigator(player.transform.position);
             var playerTransform = player.transform;
             for (var index = 0; index < _occupants.Count; index++)
                 if (_occupants[index].Player == playerTransform) return true;
@@ -68,12 +95,16 @@ namespace UltimaCinta.Interaction
             entryLight.range = gameConfig.Atmosphere.VanEntryLightRange;
             _interiorRoot.SetActive(true);
             SetSuppliesVisible(true);
-            SetVehicleVisible(true);
+            SetVehicleVisible(!useSharedStock);
         }
+
+        public bool UsesPhysicalAccess(GameObject player) =>
+            player.TryGetComponent<NetworkPlayerAvatar>(out var avatar) && avatar.IsNetworkStarted;
 
         public bool Interact(GameObject interactor)
         {
             if (interactor == null) return false;
+            if (UsesPhysicalAccess(interactor)) return false;
             var playerTransform = interactor.transform;
             for (var index = 0; index < _occupants.Count; index++)
             {
@@ -87,22 +118,7 @@ namespace UltimaCinta.Interaction
 
             if (_interiorRoot == null) BuildInterior();
             _interiorRoot.SetActive(true);
-            SetSuppliesVisible(true);
-            var connected = NetworkPlayerAvatar.ActivePlayers;
-            var occupied = 0;
-            for (var i = 0; i < connected.Count; i++) if (connected[i] != null && connected[i].InsideVan) occupied++;
-            if (connected.Count > 0 && occupied >= 4) return false;
-
             var slot = _occupants.Count;
-            var avatar = interactor.GetComponent<NetworkPlayerAvatar>();
-            if (avatar != null && avatar.IsNetworkStarted)
-            {
-                slot = 0;
-                foreach (var other in NetworkPlayerAvatar.ActivePlayers)
-                    if (other != null && other.IsNetworkStarted && other.Object.StateAuthority.RawEncoded < avatar.Object.StateAuthority.RawEncoded) slot++;
-                if (slot >= 4) return false;
-                avatar.SetInsideVan(true);
-            }
             var entryRotation = VanCabinBuilder.EntryRotation(_vanTrigger);
             var offset = (slot % 2 == 0 ? -1f : 1f) * 0.65f;
             var returnPosition = GetEntryPosition() + entryRotation * (Vector3.right * offset);
@@ -123,7 +139,6 @@ namespace UltimaCinta.Interaction
 
             var state = _occupants[occupantIndex];
             _occupants.RemoveAt(occupantIndex);
-            interactor.GetComponent<NetworkPlayerAvatar>()?.SetInsideVan(false);
             MovePlayer(player, state.ReturnPosition, state.ReturnRotation);
             interactor.GetComponent<PlayerInventory>()?.ShowMessage("Has salido de la camioneta.");
             return true;
@@ -187,7 +202,14 @@ namespace UltimaCinta.Interaction
             {
                 if (pickup == null) continue;
                 foreach (var renderer in pickup.GetComponentsInChildren<Renderer>(true)) renderer.enabled = visible;
-                foreach (var collider in pickup.GetComponentsInChildren<Collider>(true)) collider.enabled = visible;
+                if (useSharedStock)
+                {
+                    if (pickup.TryGetComponent<Collider>(out var interaction)) interaction.enabled = visible;
+                }
+                else
+                {
+                    foreach (var collider in pickup.GetComponentsInChildren<Collider>(true)) collider.enabled = visible;
+                }
             }
         }
 

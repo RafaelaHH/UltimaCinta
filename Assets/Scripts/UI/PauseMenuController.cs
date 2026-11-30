@@ -118,18 +118,19 @@ namespace UltimaCinta.UI
             GUI.color = Color.white;
             var scale = GameMenuStyles.Scale;
             var width = Mathf.Min(Screen.width - 36f, 640f * scale);
-            var panel = new Rect((Screen.width - width) * 0.5f, Screen.height * 0.18f, width, Screen.height * 0.64f);
+            var height = Mathf.Min(Screen.height - 24f, 530f * scale);
+            var panel = new Rect((Screen.width - width) * 0.5f, (Screen.height - height) * 0.5f, width, height);
             GameMenuStyles.DrawPanel(panel);
-            GameMenuStyles.DrawSubtitle(new Rect(panel.x + 36f, panel.y + 24f, panel.width - 72f, 28f), "SESIÓN EN PAUSA");
-            GameMenuStyles.DrawTitle(new Rect(panel.x + 36f, panel.y + 50f, panel.width - 72f, 64f), "NO APAGUES LA CÁMARA");
-            GameMenuStyles.DrawRule(panel.x + 48f, panel.y + 126f, panel.width - 96f);
+            GameMenuStyles.DrawSubtitle(new Rect(panel.x + 36f * scale, panel.y + 24f * scale, panel.width - 72f * scale, 28f * scale), "SESIÓN INTERRUMPIDA");
+            GameMenuStyles.DrawTitle(new Rect(panel.x + 36f * scale, panel.y + 50f * scale, panel.width - 72f * scale, 64f * scale), "CINTA EN PAUSA");
+            GameMenuStyles.DrawRule(panel.x + 48f * scale, panel.y + 126f * scale, panel.width - 96f * scale);
             var buttonWidth = Mathf.Min(panel.width - 120f, 380f * scale);
             var buttonHeight = 44f * scale;
             var x = panel.center.x - buttonWidth * 0.5f;
 
             if (_showOptions)
             {
-                GameSettingsView.Draw(gameConfig, new Rect(panel.x + 54f, panel.y + 156f, panel.width - 108f, 184f * scale));
+                GameSettingsView.Draw(gameConfig, new Rect(panel.x + 54f * scale, panel.y + 156f * scale, panel.width - 108f * scale, 184f * scale));
                 if (GameMenuStyles.Button(new Rect(x, panel.yMax - 72f * scale, buttonWidth, buttonHeight), "VOLVER A PAUSA"))
                 {
                     PlayClick();
@@ -156,7 +157,7 @@ namespace UltimaCinta.UI
                 if (lobby != null) lobby.ReturnToTitle();
                 else SceneManager.LoadScene("Bootstrap", LoadSceneMode.Single);
             }
-            GameMenuStyles.DrawSubtitle(new Rect(panel.x + 30f, panel.yMax - 38f * scale, panel.width - 60f, 22f * scale), "ESC · CONTINUAR");
+            GameMenuStyles.DrawSubtitle(new Rect(panel.x + 30f * scale, panel.yMax - 38f * scale, panel.width - 60f * scale, 22f * scale), "ESC · CONTINUAR");
         }
 
         private void PlayClick()

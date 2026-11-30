@@ -1,7 +1,7 @@
 using UnityEngine;
 namespace UltimaCinta.Data
 {
-    public enum InventoryItemKind { Generic, SanityPills, CameraBattery }
+    public enum InventoryItemKind { Generic, SanityPills, CameraBattery, CameraTape }
 
     [CreateAssetMenu(menuName="UltimaCinta/Inventory Item", fileName="InventoryItem")]
     public sealed class InventoryItem : ScriptableObject

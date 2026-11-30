@@ -27,16 +27,16 @@ namespace UltimaCinta.CameraSystem
                 flashlight.range = gameConfig.FlashlightRange;
                 flashlight.intensity = gameConfig.FlashlightIntensity;
             }
-            flashlight.intensity = FlashlightIntensity;
+            flashlight.intensity = gameConfig ? gameConfig.FlashlightIntensity : FlashlightIntensity;
             if (flashlight.type == LightType.Spot)
             {
                 flashlight.spotAngle = FlashlightSpotAngle;
                 flashlight.innerSpotAngle = FlashlightInnerSpotAngle;
-                flashlight.range = FlashlightRange;
+                flashlight.range = gameConfig ? gameConfig.FlashlightRange : FlashlightRange;
             }
             else if (flashlight.type == LightType.Point)
             {
-                flashlight.range = FlashlightRange;
+                flashlight.range = gameConfig ? gameConfig.FlashlightRange : FlashlightRange;
             }
             flashlight.shadows = LightShadows.None;
             flashlight.enabled = _available;

@@ -38,15 +38,21 @@ namespace UltimaCinta.Interaction
         public bool Interact(GameObject player)
         {
             var sources = CamcorderRecording.Sources;
-            if (sources.Count == 0) return false;
+            if (sources.Count == 0 || screenMaterial == null) return false;
             replay = !replay;
             if (!replay) channel = (channel + 1) % sources.Count;
             else
             {
                 channel %= sources.Count;
-                var localChannel = System.Array.FindIndex(sources.ToArray(), source => source == null || source.IsLocalRecording);
+                var localChannel = System.Array.FindIndex(sources.ToArray(), source => source != null && source.IsLocalRecording);
                 if (localChannel >= 0) channel = localChannel;
-                frames = Directory.GetFiles(sources[channel].Folder, "*.jpg");
+                var source = sources[channel];
+                if (source == null || !Directory.Exists(source.Folder))
+                {
+                    replay = false;
+                    return false;
+                }
+                frames = Directory.GetFiles(source.Folder, "*.jpg");
                 System.Array.Sort(frames);
                 frame = 0;
             }
@@ -55,9 +61,15 @@ namespace UltimaCinta.Interaction
         private void Update()
         {
             var sources = CamcorderRecording.Sources;
-            if (sources.Count == 0 || screen == null) return;
+            if (sources.Count == 0 || screenMaterial == null) return;
             channel %= sources.Count;
-            if (!replay) { screenMaterial.mainTexture = sources[channel].Recording ? sources[channel].LiveTexture : Texture2D.blackTexture; return; }
+            if (!replay)
+            {
+                var source = sources[channel];
+                if (source && screen && screen.isVisible) source.RequestPreview();
+                screenMaterial.mainTexture = source != null && source.Recording ? source.LiveTexture : Texture2D.blackTexture;
+                return;
+            }
             if (frames == null || frames.Length == 0 || Time.unscaledTime < next) return;
             next = Time.unscaledTime + interval;
             if (playback == null) playback = new Texture2D(2, 2);

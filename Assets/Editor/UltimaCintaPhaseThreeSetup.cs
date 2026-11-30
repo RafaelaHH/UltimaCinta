@@ -516,7 +516,8 @@ namespace UltimaCinta.Editor
                 ghostType = ScriptableObject.CreateInstance<GhostType>();
                 AssetDatabase.CreateAsset(ghostType, assetPath);
             }
-            var modelPath = $"Assets/Generated/Fantasmas/{modelFile}";
+            var modelName = displayName switch { "Ghoul" => "Minion", "Vampiro" => "Rogue", "Poltergeist" => "Warrior", _ => "Mage" };
+            var modelPath = $"Assets/Art/KayKit/Skeletons/Skeleton_{modelName}.fbx";
             var prefabPath = $"{PrefabRoot}/{displayName}.prefab";
             var prefab = CreateGhostPrefab(modelPath, prefabPath);
             var serialized = new SerializedObject(ghostType);
@@ -559,7 +560,8 @@ namespace UltimaCinta.Editor
             agent.baseOffset = 0f;
             agent.height = GhostVisualTargetHeight;
             agent.updateRotation = true;
-            NormalizeGhostVisual(instance);
+            if (instance.transform.Find("GhostRig") == null) NormalizeGhostVisual(instance);
+            GhostRigBuilder.Build(instance, instance.name);
             if (instance.GetComponent<GhostModelMotion>() == null) instance.AddComponent<GhostModelMotion>();
             if (instance.GetComponent<GhostOrbField>() == null) instance.AddComponent<GhostOrbField>();
             var prefab = PrefabUtility.SaveAsPrefabAsset(instance, prefabPath);

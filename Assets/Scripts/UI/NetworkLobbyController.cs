@@ -15,7 +15,8 @@ namespace UltimaCinta.UI
     [DisallowMultipleComponent]
     public sealed class NetworkLobbyController : MonoBehaviour, INetworkRunnerCallbacks
     {
-        private const int MaximumPlayers = 4;
+        private const int MaximumPlayers = PlayerSpawnPoint.SlotCount;
+        private const float LobbyConnectionTimeoutSeconds = 35f;
         private const float SessionListTimeoutSeconds = 12f;
         [SerializeField] private GameObject playerPrefab;
         [SerializeField] private string mansionScenePath = "Assets/Scenes/Mansion_Generated.unity";
@@ -25,11 +26,19 @@ namespace UltimaCinta.UI
         private bool _connected;
         private NetworkRunner _runner;
         private TaskCompletionSource<List<SessionInfo>> _sessionListSource;
+        private PlayerSpawnPoint _spawnPoint;
         private bool _localPlayerJoined;
         private bool _localPlayerSpawned;
         private bool _sceneLoaded;
         private bool _testDropAttempted;
         private bool _testPickAttempted;
+        private bool _leaving;
+        private bool _startingMatch;
+        private UnityEngine.ThreadPriority? _previousLoadingPriority;
+        private static NetworkLobbyController _activeLobby;
+
+        /// <summary>Último motivo de desconexión; el menú principal lo muestra al volver.</summary>
+        public static string LastDisconnectMessage { get; set; }
 
         private void Start()
         {
@@ -49,48 +58,104 @@ namespace UltimaCinta.UI
 
         private void OnDestroy()
         {
+            RestoreLoadingPriority();
+            if (_activeLobby == this) _activeLobby = null;
             NetworkDroppedItem.NetworkItemSpawned -= OnNetworkItemSpawned;
             if (_runner != null) _runner.RemoveCallbacks(this);
         }
 
         private void Awake()
         {
+            if (_activeLobby != null && _activeLobby != this)
+            {
+                Destroy(gameObject);
+                return;
+            }
+            _activeLobby = this;
             DontDestroyOnLoad(gameObject);
+            // Con dos instancias en el mismo PC la que pierde el foco no debe pausarse ni desconectarse.
+            Application.runInBackground = true;
+        }
+
+        private void Update()
+        {
+            TrySpawnLocalPlayer();
         }
 
         private void OnGUI()
         {
             if (SceneManager.GetActiveScene().name != "Lobby") return;
-            if (_connected) return;
-            var previousColor = GUI.color;
-            var width = Mathf.Min(520f, Screen.width - 32f);
-            var panel = new Rect((Screen.width - width) * 0.5f, Screen.height * 0.2f, width, 250f);
-            GUI.color = new Color(0f, 0f, 0f, 0.88f);
-            GUI.Box(panel, GUIContent.none);
-            GUI.color = Color.white;
-            var title = new GUIStyle(GUI.skin.label)
+            if (_activeLobby != this) return;
+            if (_connected)
             {
-                alignment = TextAnchor.MiddleCenter,
-                fontSize = 24,
-                fontStyle = FontStyle.Bold
-            };
-            GUI.Label(new Rect(panel.x + 20f, panel.y + 18f, panel.width - 40f, 36f), "ÚLTIMA CINTA · LOBBY", title);
-            GUI.Label(new Rect(panel.x + 28f, panel.y + 66f, 125f, 28f), "Nombre de sala");
+                DrawWaitingRoom();
+                return;
+            }
+            GameMenuStyles.DrawBackdrop();
+            var scale = GameMenuStyles.Scale;
+            var width = Mathf.Min(Screen.width - 36f, 650f * scale);
+            var height = Mathf.Min(Screen.height - 24f, 470f * scale);
+            var panel = new Rect((Screen.width - width) * 0.5f, (Screen.height - height) * 0.5f, width, height);
+            GameMenuStyles.DrawPanel(panel);
+            GameMenuStyles.DrawSubtitle(new Rect(panel.x + 32f * scale, panel.y + 24f * scale, panel.width - 64f * scale, 28f * scale), "ARCHIVO 01 · EQUIPO DE INVESTIGACIÓN");
+            GameMenuStyles.DrawTitle(new Rect(panel.x + 36f * scale, panel.y + 54f * scale, panel.width - 72f * scale, 64f * scale), "SALA ONLINE");
+            GameMenuStyles.DrawRule(panel.x + 48f * scale, panel.y + 124f * scale, panel.width - 96f * scale);
+            GameMenuStyles.DrawLabel(new Rect(panel.x + 48f * scale, panel.y + 146f * scale, 150f * scale, 36f * scale), "NOMBRE DE SALA");
             GUI.enabled = !_busy && !_connected;
-            _roomName = GUI.TextField(new Rect(panel.x + 150f, panel.y + 66f, panel.width - 178f, 30f), _roomName, 32);
-            var buttonWidth = (panel.width - 72f) * 0.5f;
-            if (GUI.Button(new Rect(panel.x + 28f, panel.y + 112f, buttonWidth, 38f), "Crear sala"))
+            _roomName = GameMenuStyles.TextField(new Rect(panel.x + 198f * scale, panel.y + 146f * scale, panel.width - 246f * scale, 36f * scale), _roomName, 32);
+            var buttonWidth = (panel.width - 108f * scale) * 0.5f;
+            if (GameMenuStyles.Button(new Rect(panel.x + 48f * scale, panel.y + 202f * scale, buttonWidth, 46f * scale), "CREAR SALA"))
                 BeginSessionRequest(create: true);
-            if (GUI.Button(new Rect(panel.x + 44f + buttonWidth, panel.y + 112f, buttonWidth, 38f), "Unirse"))
+            if (GameMenuStyles.Button(new Rect(panel.x + 60f * scale + buttonWidth, panel.y + 202f * scale, buttonWidth, 46f * scale), "UNIRSE"))
                 BeginSessionRequest(create: false);
             GUI.enabled = true;
-            GUI.Label(new Rect(panel.x + 28f, panel.y + 158f, panel.width - 56f, 54f), _status);
-            GUI.Label(new Rect(panel.x + 28f, panel.y + 212f, panel.width - 56f, 24f), $"Shared Mode · hasta {MaximumPlayers} jugadores");
-            GUI.color = previousColor;
+            GameMenuStyles.DrawBody(new Rect(panel.x + 48f * scale, panel.y + 264f * scale, panel.width - 96f * scale, 70f * scale), _status);
+            GUI.enabled = !_busy;
+            if (GameMenuStyles.Button(new Rect(panel.center.x - 160f * scale, panel.yMax - 94f * scale, 320f * scale, 44f * scale), "VOLVER AL MENÚ", true))
+                ReturnToTitle();
+            GUI.enabled = true;
+            GameMenuStyles.DrawSubtitle(new Rect(panel.x + 36f * scale, panel.yMax - 34f * scale, panel.width - 72f * scale, 24f * scale),
+                $"SHARED MODE · HASTA {MaximumPlayers} INVESTIGADORES");
+        }
+
+        private void DrawWaitingRoom()
+        {
+            GameMenuStyles.DrawBackdrop();
+            var scale = GameMenuStyles.Scale;
+            var width = Mathf.Min(Screen.width - 36f, 650f * scale);
+            var height = Mathf.Min(Screen.height - 24f, 390f * scale);
+            var panel = new Rect((Screen.width - width) * 0.5f, (Screen.height - height) * 0.5f, width, height);
+            GameMenuStyles.DrawPanel(panel);
+            GameMenuStyles.DrawTitle(new Rect(panel.x + 36f * scale, panel.y + 38f * scale, panel.width - 72f * scale, 64f * scale), "EQUIPO REUNIDO");
+            var count = 0;
+            if (_runner != null)
+                foreach (var player in _runner.ActivePlayers) count++;
+            GameMenuStyles.DrawBody(new Rect(panel.x + 48f * scale, panel.y + 124f * scale, panel.width - 96f * scale, 76f * scale),
+                $"Sala: {_roomName}\nInvestigadores: {count}/{MaximumPlayers}");
+            var canStart = _runner != null && _runner.IsRunning && _runner.IsSceneAuthority && !_startingMatch;
+            if (canStart && GameMenuStyles.Button(new Rect(panel.center.x - 160f * scale, panel.y + 226f * scale, 320f * scale, 46f * scale), "INICIAR PARTIDA"))
+                StartMatch();
+            if (!canStart)
+                GameMenuStyles.DrawBody(new Rect(panel.x + 48f * scale, panel.y + 224f * scale, panel.width - 96f * scale, 50f * scale),
+                    _startingMatch ? "Cargando la mansión..." : "Esperando a que el creador inicie la partida.");
+            if (GameMenuStyles.Button(new Rect(panel.center.x - 160f * scale, panel.yMax - 70f * scale, 320f * scale, 42f * scale), "SALIR DE LA SALA", true))
+                ReturnToTitle();
+        }
+
+        private void StartMatch()
+        {
+            if (_startingMatch || _runner == null || !_runner.IsRunning || !_runner.IsSceneAuthority) return;
+            var index = SceneUtility.GetBuildIndexByScenePath(mansionScenePath);
+            if (index < 0) { _status = "La mansión no está incluida en Build Settings."; return; }
+            _startingMatch = true;
+            if (!HasCommandLineArgument("-ucCreateRoom")) _runner.SessionInfo.IsOpen = false;
+            _runner.LoadScene(SceneRef.FromIndex(index), LoadSceneMode.Single);
         }
 
         public async void ReturnToTitle()
         {
+            _leaving = true;
+            LastDisconnectMessage = null;
             var runner = _runner;
             _runner = null;
             _connected = false;
@@ -104,6 +169,7 @@ namespace UltimaCinta.UI
                 await runner.Shutdown();
                 Destroy(runner.gameObject);
             }
+            Destroy(gameObject);
             SceneManager.LoadScene("Bootstrap", LoadSceneMode.Single);
         }
 
@@ -143,7 +209,13 @@ namespace UltimaCinta.UI
 
             try
             {
-                await _runner.JoinSessionLobby(SessionLobby.Shared, null, null, null, CancellationToken.None, true);
+                using var connectionTimeout = new CancellationTokenSource(TimeSpan.FromSeconds(LobbyConnectionTimeoutSeconds));
+                var lobbyResult = await _runner.JoinSessionLobby(SessionLobby.Shared, null, null, null, connectionTimeout.Token, true);
+                if (!lobbyResult.Ok)
+                {
+                    await FailAndResetAsync($"No se pudo conectar a Photon: {lobbyResult.ShutdownReason}.");
+                    return;
+                }
                 var completed = await Task.WhenAny(_sessionListSource.Task, Task.Delay(TimeSpan.FromSeconds(SessionListTimeoutSeconds)));
                 if (completed != _sessionListSource.Task)
                 {
@@ -180,14 +252,23 @@ namespace UltimaCinta.UI
                     return;
                 }
 
+                var lobbyIndex = SceneUtility.GetBuildIndexByScenePath("Assets/Scenes/Lobby.unity");
+                if (lobbyIndex < 0)
+                {
+                    await FailAndResetAsync("Lobby no está incluida en Build Settings.");
+                    return;
+                }
                 var sceneInfo = new NetworkSceneInfo();
-                sceneInfo.AddSceneRef(SceneRef.FromIndex(buildIndex));
-                _status = create ? "Creando sala y cargando la mansión..." : "Uniéndose y cargando la mansión...";
+                sceneInfo.AddSceneRef(SceneRef.FromIndex(lobbyIndex));
+                _status = create ? "Creando sala..." : "Uniéndose a la sala...";
                 var result = await _runner.StartGame(new StartGameArgs
                 {
                     GameMode = GameMode.Shared,
-                    SessionName = _roomName,
+                    // Al unirse se usa el nombre exacto de la sala encontrada: la búsqueda ignora
+                    // mayúsculas y, con otro nombre, Photon crearía una sala nueva en silencio.
+                    SessionName = !create && found != null ? found.Name : _roomName,
                     PlayerCount = MaximumPlayers,
+                    EnableClientSessionCreation = create,
                     Scene = sceneInfo,
                     SceneManager = sceneManager,
                     ObjectProvider = objectProvider
@@ -200,8 +281,14 @@ namespace UltimaCinta.UI
 
                 _connected = true;
                 _busy = false;
+                _leaving = false;
+                LastDisconnectMessage = null;
                 _status = $"Conectado a {_roomName}.";
-                TrySpawnLocalPlayer();
+                if (create && HasCommandLineArgument("-ucCreateRoom")) StartMatch();
+            }
+            catch (OperationCanceledException)
+            {
+                await FailAndResetAsync("Photon no respondió a tiempo. Vuelve a intentar.");
             }
             catch (Exception exception)
             {
@@ -211,6 +298,7 @@ namespace UltimaCinta.UI
 
         private async Task FailAndResetAsync(string message)
         {
+            RestoreLoadingPriority();
             _status = message;
             _busy = false;
             _connected = false;
@@ -228,7 +316,8 @@ namespace UltimaCinta.UI
 
         private void TrySpawnLocalPlayer()
         {
-            if (!_sceneLoaded || !_localPlayerJoined || _localPlayerSpawned || _runner == null || !_runner.IsRunning) return;
+            if (!_sceneLoaded || SceneManager.GetActiveScene().name != "Mansion_Generated" ||
+                !_localPlayerJoined || _localPlayerSpawned || _runner == null || !_runner.IsRunning) return;
             var localPlayer = _runner.LocalPlayer;
             if (_runner.GetPlayerObject(localPlayer) != null)
             {
@@ -236,9 +325,8 @@ namespace UltimaCinta.UI
                 return;
             }
 
-            var spawnPoint = FindFirstObjectByType<PlayerSpawnPoint>();
-            var spawnPosition = spawnPoint != null ? spawnPoint.GetPosition(localPlayer) : Vector3.zero;
-            var spawnRotation = spawnPoint != null ? spawnPoint.GetRotation(localPlayer) : Quaternion.identity;
+            if (_spawnPoint == null || !_spawnPoint.TryGetPose(localPlayer, out var spawnPosition, out var spawnRotation))
+                return;
             var playerObject = _runner.Spawn(playerPrefab, spawnPosition, spawnRotation, localPlayer);
             if (playerObject == null)
             {
@@ -249,6 +337,7 @@ namespace UltimaCinta.UI
             _runner.SetPlayerObject(localPlayer, playerObject);
             _localPlayerSpawned = true;
             TryRunNetworkDropTest(playerObject);
+            TryRunNetworkPickupTest(FindFirstObjectByType<NetworkDroppedItem>());
         }
 
         private void TryRunNetworkDropTest(NetworkObject playerObject)
@@ -283,9 +372,45 @@ namespace UltimaCinta.UI
         }
         public void OnInput(NetworkRunner runner, NetworkInput input) { }
         public void OnInputMissing(NetworkRunner runner, PlayerRef player, NetworkInput input) { }
-        public void OnShutdown(NetworkRunner runner, ShutdownReason shutdownReason) { }
+        public void OnShutdown(NetworkRunner runner, ShutdownReason shutdownReason)
+        {
+            // Un cierre que pedimos nosotros (ReturnToTitle / FailAndReset) ya anuló _runner.
+            if (runner != _runner || _leaving || !_connected) return;
+            var message = shutdownReason == ShutdownReason.PhotonCloudTimeout
+                ? "Photon no respondió a tiempo. Vuelve a entrar a la sala."
+                : $"Se cerró la sesión de red: {shutdownReason}.";
+            LeaveAfterConnectionLoss(message, shutdownRunner: false, diagnostic: shutdownReason.ToString());
+        }
         public void OnConnectedToServer(NetworkRunner runner) { }
-        public void OnDisconnectedFromServer(NetworkRunner runner, NetDisconnectReason reason) { }
+        public void OnDisconnectedFromServer(NetworkRunner runner, NetDisconnectReason reason)
+        {
+            if (runner != _runner || _leaving || !_connected) return;
+            LeaveAfterConnectionLoss($"Se perdió la conexión con Photon: {reason}.", shutdownRunner: true);
+        }
+
+        private void LeaveAfterConnectionLoss(string message, bool shutdownRunner, string diagnostic = null)
+        {
+            _leaving = true;
+            Debug.LogWarning($"[Fusion] {message} {diagnostic}");
+            LastDisconnectMessage = message;
+            var runner = _runner;
+            _runner = null;
+            _connected = false;
+            _busy = false;
+            _localPlayerJoined = false;
+            _localPlayerSpawned = false;
+            _sceneLoaded = false;
+            if (runner != null)
+            {
+                runner.RemoveCallbacks(this);
+                if (shutdownRunner) _ = runner.Shutdown();
+                Destroy(runner.gameObject);
+            }
+            Cursor.lockState = CursorLockMode.None;
+            Cursor.visible = true;
+            Destroy(gameObject);
+            SceneManager.LoadScene("Bootstrap", LoadSceneMode.Single);
+        }
         public void OnConnectRequest(NetworkRunner runner, NetworkRunnerCallbackArgs.ConnectRequest request, byte[] token) { }
         public void OnConnectFailed(NetworkRunner runner, NetAddress remoteAddress, NetConnectFailedReason reason) { }
         public void OnUserSimulationMessage(NetworkRunner runner, SimulationMessagePtr message) { }
@@ -297,9 +422,23 @@ namespace UltimaCinta.UI
         public void OnHostMigration(NetworkRunner runner, HostMigrationToken hostMigrationToken) { }
         public void OnSceneLoadDone(NetworkRunner runner)
         {
-            _sceneLoaded = true;
+            RestoreLoadingPriority();
+            _sceneLoaded = SceneManager.GetActiveScene().name == "Mansion_Generated";
+            _spawnPoint = _sceneLoaded ? FindAnyObjectByType<PlayerSpawnPoint>(FindObjectsInactive.Include) : null;
+            if (_sceneLoaded && runner.IsSceneAuthority)
+            {
+                // El jugador colocado en la escena se usa solo en individual. En Shared
+                // Mode tendría autoridad del master y duplicaría su avatar dinámico.
+                foreach (var avatar in FindObjectsByType<NetworkPlayerAvatar>())
+                    if (avatar != null && avatar.IsNetworkStarted && avatar.Object.NetworkTypeId.IsSceneObject)
+                        runner.Despawn(avatar.Object);
+            }
+            // El campo de texto del lobby no debe conservar el foco de teclado dentro de la partida.
+            GUI.FocusControl(null);
+            GUIUtility.keyboardControl = 0;
             RefreshNetworkPlayerCount(runner);
             TrySpawnLocalPlayer();
+            if (!_sceneLoaded && HasCommandLineArgument("-ucCreateRoom")) StartMatch();
             TryRunNetworkPickupTest(FindFirstObjectByType<NetworkDroppedItem>());
             if (HasCommandLineArgument("-ucSpawnGhost"))
                 FindFirstObjectByType<UltimaCinta.Ghost.GhostWorldController>()?.ActivateForRitual();
@@ -312,6 +451,7 @@ namespace UltimaCinta.UI
 
         private void TryRunNetworkPickupTest(NetworkDroppedItem droppedItem)
         {
+            if (!HasCommandLineArgument("-ucPickTest")) return;
             if (_testPickAttempted || !_sceneLoaded || droppedItem == null || _runner == null || !_runner.IsRunning) return;
             var localPlayerObject = _runner.GetPlayerObject(_runner.LocalPlayer);
             if (localPlayerObject == null) return;
@@ -319,7 +459,20 @@ namespace UltimaCinta.UI
             var picked = droppedItem.Interact(localPlayerObject.gameObject);
             Debug.Log($"[Fusion QA] Invitado interactuó con objeto de red: éxito={picked}.");
         }
-        public void OnSceneLoadStart(NetworkRunner runner) { }
+        public void OnSceneLoadStart(NetworkRunner runner)
+        {
+            if (runner != _runner || _previousLoadingPriority.HasValue) return;
+            // Limita el trabajo de integración por cuadro para que Fusion siga procesando la red.
+            _previousLoadingPriority = Application.backgroundLoadingPriority;
+            Application.backgroundLoadingPriority = UnityEngine.ThreadPriority.Low;
+        }
+
+        private void RestoreLoadingPriority()
+        {
+            if (!_previousLoadingPriority.HasValue) return;
+            Application.backgroundLoadingPriority = _previousLoadingPriority.Value;
+            _previousLoadingPriority = null;
+        }
         public void OnReliableDataReceived(NetworkRunner runner, PlayerRef player, ReliableKey key, ReadOnlySpan<byte> data) { }
         public void OnReliableDataProgress(NetworkRunner runner, PlayerRef player, ReliableKey key, float progress) { }
         public void OnObjectExitAOI(NetworkRunner runner, NetworkObject obj, PlayerRef player) { }

@@ -16,7 +16,8 @@ namespace UltimaCinta.CameraSystem
         private Camera source, capture;
         private RenderTexture target;
         private Texture2D pixels;
-        private float nextFrame;
+        private float nextFrame, previewUntil;
+        public void RequestPreview() => previewUntil = Time.unscaledTime + 1f;
         private bool pending;
         private string folder;
         private long bytes;
@@ -50,18 +51,22 @@ namespace UltimaCinta.CameraSystem
         private void LateUpdate()
         {
             if (capture == null || pending || !Recording || Time.unscaledTime < nextFrame) return;
+            if (!IsLocalRecording && Time.unscaledTime > previewUntil) return;
             nextFrame = Time.unscaledTime + 1f / gameConfig.Atmosphere.RecordingFramesPerSecond;
             capture.transform.SetPositionAndRotation(source.transform.position, source.transform.rotation);
             if (avatar != null && avatar.IsNetworkStarted && !avatar.IsLocalPlayer)
                 capture.transform.rotation = transform.rotation * Quaternion.Euler(avatar.ViewPitch, 0f, 0f);
             capture.fieldOfView = avatar != null && avatar.IsNetworkStarted ? avatar.CameraFieldOfView : source.fieldOfView;
-            capture.cullingMask = source.cullingMask | (1 << LayerMask.NameToLayer("Ghost"));
+            var ghostMask = LayerMask.GetMask("Ghost");
+            bool infrared = avatar && avatar.IsNetworkStarted ? avatar.NightVisionOn : resources && resources.NightVisionEnabled;
+            capture.cullingMask = infrared ? source.cullingMask | ghostMask : source.cullingMask & ~ghostMask;
             capture.enabled = true;
         }
         private void FrameRendered(ScriptableRenderContext context, Camera camera)
         {
             if (camera != capture || pending) return;
             capture.enabled = false;
+            if (!IsLocalRecording) return;
             if (!SystemInfo.supportsAsyncGPUReadback)
             {
                 var previous = RenderTexture.active; RenderTexture.active = target;

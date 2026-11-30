@@ -9,7 +9,7 @@ namespace UltimaCinta.Editor
 {
     public static class UltimaCintaGeneratedMansionRestore
     {
-        [MenuItem("Tools/UltimaCinta/Restaurar y validar mansión generada")]
+        [MenuItem("Tools/UltimaCinta/Restaurar y validar mansiÃ³n generada")]
         public static void RestoreAndVerify()
         {
             UltimaCintaPhaseThreeSetup.CompletePlayableSceneSetup();
@@ -22,20 +22,88 @@ namespace UltimaCinta.Editor
             UltimaCintaRitualVerification.VerifyAllRituals();
             UltimaCintaPhaseSixSetup.VerifyPhaseSix();
             AssetDatabase.SaveAssets();
-            Debug.Log("Mansión generada restaurada; reloj, fantasma, ritual, multiplayer, audio, cámara y pruebas QA listos.");
+            Debug.Log("MansiÃ³n generada restaurada; reloj, fantasma, ritual, multiplayer, audio, cÃ¡mara y pruebas QA listos.");
+        }
+
+        public static void BuildArchiveProbe() => BuildWindows(true, true, "Builds/V2-08-Archivo-QA/UltimaCinta.exe");
+
+        public static void BuildArchivePlayers()
+        {
+            ArchiveSetup.DetachLegacyMeshes();
+            UltimaCintaRitualVerification.VerifyAllRituals();
+            UltimaCintaPhaseSixSetup.VerifyPhaseSix();
+            BuildWindows(true, true, "Builds/V2-08-Archivo-QA/UltimaCinta.exe");
+            BuildWindows(true, false, "Builds/V2-08-Archivo/UltimaCinta.exe");
+        }
+
+        public static void BuildVerifiedPlayers()
+        {
+            UltimaCintaRitualVerification.VerifyAllRituals();
+            UltimaCintaPhaseSixSetup.VerifyPhaseSix();
+            BuildWindows(true, true);
+            BuildWindows(true);
+        }
+
+        public static void PrepareReleaseCandidate()
+        {
+            MansionAmbientPass.ApplyToProductionScene();
+            BuildReleaseCandidate();
+        }
+
+        public static void BuildReleaseCandidate()
+        {
+            UltimaCintaRitualVerification.VerifyAllRituals();
+            UltimaCintaPhaseSixSetup.VerifyPhaseSix();
+            BuildWindows(true);
+        }
+
+        public static void BuildCourtyardRelease()
+        {
+            MansionGenerator.ApplyCourtyardWall();
+            UltimaCintaRitualVerification.VerifyAllRituals();
+            UltimaCintaPhaseSixSetup.VerifyPhaseSix();
+            BuildWindows(true, false, "Builds/V2-08-Archivo-Patio/UltimaCinta.exe");
         }
 
         [MenuItem("Tools/UltimaCinta/Construir juego Windows")]
-        public static void BuildWindowsPlayer()
+        public static void BuildWindowsPlayer() => BuildWindows(false);
+
+        public static void BuildExpandedMansion()
         {
-            var outputPath = "Builds/PhaseSix/UltimaCinta.exe";
+            MansionWings.Apply();
+            UltimaCintaRitualVerification.VerifyAllRituals();
+            UltimaCintaPhaseSixSetup.VerifyPhaseSix();
+            BuildWindows(true, false, "Builds/V2-08-Mansion-Ampliada/UltimaCinta.exe");
+        }
+
+        public static void BuildEchoes()
+        {
+            TallerSetup.Prepare();
+            UltimaCintaRitualVerification.VerifyAllRituals();
+            UltimaCintaPhaseSixSetup.VerifyPhaseSix();
+            BuildWindows(true, false, "Builds/V2-08-Ecos/UltimaCinta.exe");
+            BuildWindows(true, true, "Builds/V2-08-Ecos-QA/UltimaCinta.exe");
+        }
+
+        public static void BuildWorkshop()
+        {
+            TallerSetup.Prepare();
+            UltimaCintaRitualVerification.VerifyAllRituals();
+            UltimaCintaPhaseSixSetup.VerifyPhaseSix();
+            BuildWindows(true,false,"Builds/V2-08-Bestiario/UltimaCinta.exe");
+        }
+
+        private static void BuildWindows(bool release, bool probe = false, string destination = null)
+        {
+            var outputPath = probe ? "Builds/V2-08-QA/UltimaCinta.exe" : release ? "Builds/V2-08/UltimaCinta.exe" : "Builds/PhaseSix/UltimaCinta.exe";
+            if (destination != null) outputPath = destination;
             var arguments = System.Environment.GetCommandLineArgs();
             for (var index = 0; index < arguments.Length - 1; index++)
                 if (arguments[index] == "-buildOutput") { outputPath = arguments[index + 1]; break; }
 
             var scenes = new List<string>();
             foreach (var scene in EditorBuildSettings.scenes)
-                if (scene.enabled) scenes.Add(scene.path);
+                if (scene.enabled && (!release || scene.path is "Assets/Scenes/Bootstrap.unity" or "Assets/Scenes/Lobby.unity" or "Assets/Scenes/Mansion_Generated.unity")) scenes.Add(scene.path);
             if (scenes.Count == 0) throw new System.InvalidOperationException("No hay escenas activas en Build Settings.");
 
             Directory.CreateDirectory(Path.GetDirectoryName(outputPath));
@@ -44,7 +112,7 @@ namespace UltimaCinta.Editor
                 scenes = scenes.ToArray(),
                 locationPathName = outputPath,
                 target = BuildTarget.StandaloneWindows64,
-                options = BuildOptions.Development
+                options = release && !probe ? BuildOptions.None : BuildOptions.Development
             });
             if (report.summary.result != BuildResult.Succeeded)
                 throw new System.InvalidOperationException("No se pudo construir la build Windows: " + report.summary.result);

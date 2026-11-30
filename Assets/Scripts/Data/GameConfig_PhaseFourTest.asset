@@ -79,7 +79,8 @@ MonoBehaviour:
   ghostHuntDurationMaximumSeconds: 90
   ghostHuntCooldownSeconds: 30
   ghostInitialHuntGraceSeconds: 75
-  ghostMovementSpeedMultiplier: 0.5
+  ghostMovementSpeedMultiplier: 1
+  ghostHuntSpeedBoost: 1.5
   ghostPostHuntRetreatSeconds: 50
   ghostHuntDistance: 1.4
   ghostHuntStartAggressionMinimum: 0.25

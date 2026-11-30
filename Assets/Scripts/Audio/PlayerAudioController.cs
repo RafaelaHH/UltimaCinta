@@ -18,10 +18,8 @@ namespace UltimaCinta.Audio
         private GhostWorldController _world;
         private AudioSource _footstepSource;
         private AudioSource _heartbeatSource;
-        private AudioSource _ambientSource;
         private bool _isLocalPlayer;
         private bool _networkRoleKnown;
-        private bool _ambientStarted;
         private float _nextFootstepTime;
         private float _nextHeartbeatTime;
         private int _footstepIndex;
@@ -36,9 +34,6 @@ namespace UltimaCinta.Audio
             _characterController = GetComponent<CharacterController>();
             _footstepSource = CreateSource("Audio 3D del investigador", 1f);
             _heartbeatSource = CreateSource("Latidos del investigador", 0f);
-            _ambientSource = CreateSource("Ambiente interior del investigador", 0f);
-            _ambientSource.loop = true;
-            _ambientSource.clip = AudioCueLibrary.RoomTone();
             ApplyDistanceSettings();
         }
 
@@ -64,11 +59,9 @@ namespace UltimaCinta.Audio
             {
                 LocalInstance = this;
                 GameSettingsStore.Apply(gameConfig);
-                StartAmbientBed();
             }
             else
             {
-                StopAmbientBed();
                 if (LocalInstance == this) LocalInstance = null;
             }
 
@@ -130,20 +123,6 @@ namespace UltimaCinta.Audio
             _heartbeatSource.PlayOneShot(AudioCueLibrary.Heartbeat(), gameConfig.Audio.HeartbeatVolume * distress);
         }
 
-        private void StartAmbientBed()
-        {
-            if (_ambientStarted || _ambientSource == null || gameConfig == null) return;
-            _ambientSource.volume = gameConfig.Audio.RoomToneVolume;
-            _ambientSource.Play();
-            _ambientStarted = true;
-        }
-
-        private void StopAmbientBed()
-        {
-            if (_ambientSource != null) _ambientSource.Stop();
-            _ambientStarted = false;
-        }
-
         private void ApplyDistanceSettings()
         {
             if (gameConfig == null) return;
@@ -167,7 +146,6 @@ namespace UltimaCinta.Audio
         private void OnDestroy()
         {
             if (LocalInstance == this) LocalInstance = null;
-            if (_ambientSource != null) _ambientSource.Stop();
         }
     }
 }

@@ -88,13 +88,11 @@ namespace UltimaCinta.Ghost
             var prefab = ghost.Type != null ? ghost.Type.GhostPrefab : null;
             if (prefab == null) return;
             if (_screamer != null) Destroy(_screamer);
-            _screamer = Instantiate(prefab, playerCamera.transform);
+            _screamer = GhostAgent.CreateVisualOnly(prefab, playerCamera.transform);
             _screamer.name = "Aparición de cacería";
             _screamer.transform.localPosition = Vector3.forward * 0.75f;
             _screamer.transform.localRotation = Quaternion.identity;
             _screamer.transform.localScale = Vector3.one * 0.9f;
-            foreach (var navigation in _screamer.GetComponentsInChildren<UnityEngine.AI.NavMeshAgent>(true))
-                navigation.enabled = false;
 
             _screamerStartTime = Time.time;
             _screamerTimer = gameConfig.GhostScreamerDurationSeconds;

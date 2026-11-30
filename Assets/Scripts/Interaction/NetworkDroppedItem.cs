@@ -14,11 +14,15 @@ namespace UltimaCinta.Interaction
 
         [Networked] private int NetworkItemIndex { get; set; }
         [Networked] private NetworkBool NetworkPicked { get; set; }
+        [Networked] private int NetworkClaimedPlayer { get; set; }
+        [Networked] private int NetworkClaimSequence { get; set; }
+        [Networked] private NetworkBool NetworkClaimComplete { get; set; }
 
         private NetworkItemCatalog _catalog;
         private InventoryItem _item;
         private int _renderedItemIndex = -1;
         private bool _renderedPicked;
+        private int _processedClaimSequence;
 
         public string Prompt => _item != null ? $"E — recoger {_item.DisplayName}" : "E — recoger objeto";
 
@@ -31,7 +35,18 @@ namespace UltimaCinta.Interaction
             if (itemIndex < 0) return false;
 
             var position = dropper.position + dropper.forward * 0.8f + Vector3.up * 0.25f;
-            var networkObject = runner.Spawn(catalog.DroppedItemPrefab, position, dropper.rotation, runner.LocalPlayer);
+            var world = FindAnyObjectByType<UltimaCinta.Ghost.GhostWorldController>();
+            if (!world || !world.Object || world.Runner != runner) return false;
+            if (world.HasStateAuthority) return SpawnAt(itemIndex, position, dropper.rotation, runner);
+            world.RPC_DropEquipment(itemIndex, position, dropper.rotation);
+            return true;
+        }
+
+        internal static bool SpawnAt(int itemIndex, Vector3 position, Quaternion rotation, NetworkRunner runner)
+        {
+            var catalog = Resources.Load<NetworkItemCatalog>("NetworkItemCatalog");
+            if (!catalog || !catalog.GetItem(itemIndex) || !catalog.DroppedItemPrefab) return false;
+            var networkObject = runner.Spawn(catalog.DroppedItemPrefab, position, rotation);
             var droppedItem = networkObject != null ? networkObject.GetComponent<NetworkDroppedItem>() : null;
             if (droppedItem == null) return false;
             droppedItem.InitializeItem(itemIndex);
@@ -41,11 +56,23 @@ namespace UltimaCinta.Interaction
         public override void Spawned()
         {
             _catalog = Resources.Load<NetworkItemCatalog>("NetworkItemCatalog");
-            if (HasStateAuthority) NetworkPicked = false;
             ApplyNetworkState();
+            ApplyClaim();
         }
 
-        public override void Render() => ApplyNetworkState();
+        public override void Render()
+        {
+            ApplyNetworkState();
+            ApplyClaim();
+        }
+
+        public override void FixedUpdateNetwork()
+        {
+            if (!HasStateAuthority || !NetworkPicked || NetworkClaimComplete || NetworkClaimedPlayer <= 0) return;
+            foreach (var player in Runner.ActivePlayers)
+                if (player.PlayerId == NetworkClaimedPlayer) return;
+            ReleaseClaim();
+        }
 
         public void InitializeItem(int itemIndex)
         {
@@ -60,7 +87,60 @@ namespace UltimaCinta.Interaction
         }
 
         [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
-        private void RPC_Pickup() => NetworkPicked = true;
+        private void RPC_RequestPickup(int playerId) => TryClaim(playerId);
+
+        [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
+        private void RPC_AcknowledgePickup(int playerId, int sequence, bool received)
+        {
+            CompleteClaim(playerId, sequence, received);
+        }
+
+        private void TryClaim(int playerId)
+        {
+            if (!HasStateAuthority || NetworkPicked || playerId <= 0) return;
+            var present = false;
+            foreach (var player in Runner.ActivePlayers)
+                if (player.PlayerId == playerId) { present = true; break; }
+            if (!present) return;
+            NetworkClaimedPlayer = playerId;
+            NetworkClaimSequence++;
+            NetworkClaimComplete = false;
+            NetworkPicked = true;
+            ApplyNetworkState();
+            ApplyClaim();
+        }
+
+        private void ApplyClaim()
+        {
+            if (Runner == null || NetworkClaimSequence == 0 || NetworkClaimSequence == _processedClaimSequence ||
+                NetworkClaimedPlayer != Runner.LocalPlayer.PlayerId || _item == null) return;
+            var playerObject = Runner.GetPlayerObject(Runner.LocalPlayer);
+            if (playerObject == null) return;
+            _processedClaimSequence = NetworkClaimSequence;
+            var inventory = playerObject.GetComponent<PlayerInventory>();
+            var received = inventory != null && inventory.TryAdd(_item);
+            if (HasQaFlag("-ucPickTest"))
+                Debug.Log($"[Fusion QA] Reclamación de {_item.DisplayName}: secuencia={NetworkClaimSequence}, concedida={received}, ranura0={inventory?.GetItem(0)?.DisplayName ?? "vacía"}.");
+            if (received) playerObject.GetComponent<PlayerAudioController>()?.PlayPickupCue();
+            else inventory?.ShowMessage("Inventario lleno");
+            if (HasStateAuthority) CompleteClaim(Runner.LocalPlayer.PlayerId, NetworkClaimSequence, received);
+            else RPC_AcknowledgePickup(Runner.LocalPlayer.PlayerId, NetworkClaimSequence, received);
+        }
+
+        private void CompleteClaim(int playerId, int sequence, bool received)
+        {
+            if (!HasStateAuthority || !NetworkPicked || NetworkClaimComplete ||
+                NetworkClaimedPlayer != playerId || NetworkClaimSequence != sequence) return;
+            if (received) NetworkClaimComplete = true;
+            else ReleaseClaim();
+        }
+
+        private void ReleaseClaim()
+        {
+            NetworkPicked = false;
+            NetworkClaimedPlayer = 0;
+            NetworkClaimComplete = false;
+        }
 
         private void ApplyNetworkState()
         {
@@ -105,16 +185,10 @@ namespace UltimaCinta.Interaction
         public bool Interact(GameObject interactor)
         {
             if (_item == null || NetworkPicked || interactor == null) return false;
-            var inventory = interactor.GetComponent<PlayerInventory>();
-            if (inventory == null || !inventory.TryAdd(_item))
-            {
-                inventory?.ShowMessage("Inventario lleno");
-                return false;
-            }
-
-            interactor.GetComponent<PlayerAudioController>()?.PlayPickupCue();
-            if (HasStateAuthority) NetworkPicked = true;
-            else RPC_Pickup();
+            var avatar = interactor.GetComponent<NetworkPlayerAvatar>();
+            if (avatar == null || !avatar.IsLocalPlayer || Runner == null) return false;
+            if (HasStateAuthority) TryClaim(Runner.LocalPlayer.PlayerId);
+            else RPC_RequestPickup(Runner.LocalPlayer.PlayerId);
             return true;
         }
 

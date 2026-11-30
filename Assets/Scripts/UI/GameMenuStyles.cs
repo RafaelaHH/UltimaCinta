@@ -10,12 +10,13 @@ namespace UltimaCinta.UI
         private static GUIStyle _body;
         private static GUIStyle _button;
         private static GUIStyle _smallButton;
+        private static GUIStyle _textField;
         private static Texture2D _panelTexture;
         private static Texture2D _buttonTexture;
         private static Texture2D _buttonHoverTexture;
         private static Texture2D _buttonActiveTexture;
 
-        public static float Scale => Mathf.Clamp(Mathf.Min(Screen.width / 1600f, Screen.height / 900f), 0.9f, 1.2f);
+        public static float Scale => Mathf.Clamp(Mathf.Min(Screen.width / 1600f, Screen.height / 900f), 0.7f, 1.2f);
 
         public static void DrawBackdrop()
         {
@@ -59,7 +60,15 @@ namespace UltimaCinta.UI
         {
             EnsureStyles();
             _body.fontSize = Mathf.RoundToInt(16f * Scale);
+            _body.alignment = TextAnchor.MiddleCenter;
             GUI.Label(rect, text, _body);
+        }
+
+        public static string TextField(Rect rect, string value, int maxLength)
+        {
+            EnsureStyles();
+            _textField.fontSize = Mathf.RoundToInt(18f * Scale);
+            return GUI.TextField(rect, value, maxLength, _textField);
         }
 
         public static bool Button(Rect rect, string text, bool compact = false)
@@ -114,6 +123,15 @@ namespace UltimaCinta.UI
             _body.normal.textColor = GamePalette.Text;
             _button = CreateButtonStyle(16f);
             _smallButton = CreateButtonStyle(13f);
+            _textField = new GUIStyle(GUI.skin.textField)
+            {
+                alignment = TextAnchor.MiddleLeft,
+                padding = new RectOffset(12, 12, 4, 4)
+            };
+            _textField.normal.background = _buttonTexture;
+            _textField.focused.background = _buttonHoverTexture;
+            _textField.normal.textColor = GamePalette.Paper;
+            _textField.focused.textColor = Color.white;
         }
 
         private static GUIStyle CreateButtonStyle(float padding)

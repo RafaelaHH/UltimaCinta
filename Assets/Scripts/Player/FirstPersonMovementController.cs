@@ -15,6 +15,9 @@ namespace UltimaCinta.Player
         private float _verticalVelocity;
         private float _targetHeight;
         private float _standingViewHeight;
+        private bool _simulateInNetwork;
+
+        public void UseNetworkSimulation() => _simulateInNetwork = true;
 
         private void Awake()
         {
@@ -27,20 +30,23 @@ namespace UltimaCinta.Player
 
         private void Update()
         {
-            if (gameConfig == null || inputReader == null || _characterController == null)
-            {
-                return;
-            }
+            if (!_simulateInNetwork) Simulate(Time.deltaTime);
+        }
 
-            UpdateCrouch(Time.deltaTime);
+        public byte Simulate(float deltaTime)
+        {
+            if (!isActiveAndEnabled || gameConfig == null || inputReader == null || !_characterController.enabled)
+                return 0;
+
+            UpdateCrouch(deltaTime);
             var input = Vector2.ClampMagnitude(inputReader.Move, 1f);
             var direction = transform.forward * input.y + transform.right * input.x;
             var moving = input.sqrMagnitude > 0.01f;
             var sprinting = moving && !inputReader.CrouchHeld && inputReader.SprintHeld &&
-                stamina != null && stamina.TryDrain(Time.deltaTime);
+                stamina != null && stamina.TryDrain(deltaTime);
             if (!sprinting && stamina != null)
             {
-                stamina.Recover(Time.deltaTime);
+                stamina.Recover(deltaTime);
             }
 
             var speed = inputReader.CrouchHeld ? gameConfig.CrouchSpeed :
@@ -50,10 +56,13 @@ namespace UltimaCinta.Player
                 _verticalVelocity = 0f;
             }
 
-            _verticalVelocity += gameConfig.PlayerGravity * Time.deltaTime;
+            _verticalVelocity += gameConfig.PlayerGravity * deltaTime;
             var velocity = direction * speed;
             velocity.y = _verticalVelocity;
-            _characterController.Move(velocity * Time.deltaTime);
+            _characterController.Move(velocity * deltaTime);
+            if (inputReader.CrouchHeld) return 3;
+            if (!moving) return 0;
+            return sprinting ? (byte)2 : (byte)1;
         }
 
         private void UpdateCrouch(float deltaTime)

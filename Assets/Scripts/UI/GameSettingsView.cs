@@ -10,7 +10,7 @@ namespace UltimaCinta.UI
             var scale = GameMenuStyles.Scale;
             var labelWidth = area.width * 0.42f;
             var sliderWidth = area.width - labelWidth - 100f * scale;
-            var rowHeight = 56f * scale;
+            var rowHeight = area.height / 4f;
             var y = area.y;
 
             GameMenuStyles.DrawLabel(new Rect(area.x, y, labelWidth, rowHeight), "VOLUMEN GENERAL");
@@ -37,6 +37,11 @@ namespace UltimaCinta.UI
             var subtitles = GameSettingsStore.SubtitlesEnabled;
             if (GameMenuStyles.Button(new Rect(area.x + labelWidth, y + 7f * scale, sliderWidth, 40f * scale), subtitles ? "ACTIVADOS" : "DESACTIVADOS", true))
                 GameSettingsStore.SetSubtitlesEnabled(!subtitles);
+            y += rowHeight;
+            GameMenuStyles.DrawLabel(new Rect(area.x, y, labelWidth, rowHeight), "EFECTOS DE TERROR");
+            if (GameMenuStyles.Button(new Rect(area.x + labelWidth, y + 3f * scale, sliderWidth, 36f * scale),
+                GameSettingsStore.ReducedScares ? "SUAVES" : "COMPLETOS", true))
+                GameSettingsStore.ReducedScares = !GameSettingsStore.ReducedScares;
         }
     }
 }

@@ -9,9 +9,9 @@ namespace UltimaCinta.Lighting
     public sealed class MansionNightLighting : MonoBehaviour
     {
         private const float DirectionalIntensity = 0.03f;
-        private const float AmbientIntensity = 0.25f;
+        private const float AmbientIntensity = 0.16f;
         private const float ReflectionIntensity = 0.08f;
-        private static readonly Color NightBlue = new Color(0.035f, 0.045f, 0.075f, 1f);
+        private static readonly Color NightBlue = new Color(0.030f, 0.042f, 0.070f, 1f);
         private static readonly Color DirectionalBlue = new Color(0.35f, 0.45f, 0.7f, 1f);
         private static readonly Color CameraClearColor = new Color(0.006f, 0.009f, 0.018f, 1f);
 
@@ -45,6 +45,7 @@ namespace UltimaCinta.Lighting
             foreach (var light in FindObjectsByType<Light>(FindObjectsInactive.Include))
             {
                 if (light.gameObject.scene != scene) continue;
+                if (light.name == "LuzHabitacion") light.intensity = Mathf.Min(light.intensity, 1.45f);
                 if (light.type == LightType.Directional)
                 {
                     light.color = DirectionalBlue;

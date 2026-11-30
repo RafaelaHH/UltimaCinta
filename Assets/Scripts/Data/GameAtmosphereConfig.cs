@@ -13,10 +13,15 @@ namespace UltimaCinta.Data
         [field: SerializeField, Min(1f)] public float FlickerRange { get; private set; } = 9f;
         [field: SerializeField, Min(0.01f)] public float FlickerInterval { get; private set; } = 0.12f;
         [field: SerializeField, Min(1f)] public float NavigationRefresh { get; private set; } = 4f;
+        [field: SerializeField, Min(0.5f)] public float GhostSearchSeconds { get; private set; } = 6f;
         [field: SerializeField, Min(1f)] public float PropEventInterval { get; private set; } = 16f;
         [field: SerializeField, Min(1f)] public float CabinWidth { get; private set; } = 3.6f;
         [field: SerializeField, Min(1f)] public float CabinLength { get; private set; } = 6.4f;
         [field: SerializeField, Min(2f)] public float CabinHeight { get; private set; } = 2.8f;
+        [field: SerializeField, Min(1)] public int VanToolStock { get; private set; } = 4;
+        [field: SerializeField, Min(1)] public int VanBatteryStock { get; private set; } = 12;
+        [field: SerializeField, Min(1)] public int VanTapeStock { get; private set; } = 8;
+        [field: SerializeField, Min(1)] public int VanPillsStock { get; private set; } = 8;
         [field: SerializeField, Min(0f)] public float VanEntryLightIntensity { get; private set; } = 1.2f;
         [field: SerializeField, Min(0f)] public float VanEntryLightRange { get; private set; } = 5f;
         [field: SerializeField, Min(1f)] public float RecordingFramesPerSecond { get; private set; } = 2f;

@@ -42,7 +42,7 @@ namespace UltimaCinta.Editor
         {
             var config = AssetDatabase.LoadAssetAtPath<GameConfig>(GameConfigPath);
             Require(config != null, "Falta GameConfig.");
-            Require(Mathf.Approximately(config.RealNightDurationMinutes, 180f), "La noche de balance debe durar 180 minutos reales.");
+            Require(Mathf.Approximately(config.RealNightDurationMinutes, 480f), "La noche de investigación debe admitir ocho horas reales.");
             Require(Mathf.Approximately(config.GameNightDurationHours, 8f), "La noche del juego debe representar ocho horas.");
             Require(config.Audio != null, "Falta GameAudioConfig serializado.");
             var audioClipCount = VerifyAudioCues();
@@ -100,14 +100,14 @@ namespace UltimaCinta.Editor
             Require(AssetDatabase.LoadAssetAtPath<Material>("Assets/Resources/VanMonitorMaterial.mat") != null, "Falta el material incluido del monitor de la camioneta.");
             Require(mansion.isLoaded, "No se pudo cargar la mansión.");
 
-            Debug.Log($"[Fase 6 QA] PASS | noche={config.RealNightDurationMinutes} min | clips originales={audioClipCount} | fantasmas={ghostCount} | puertas={doors.Length} | Bootstrap, jugador, pausa, tutorial, subtítulos y pantallas enlazados.");
+            Debug.Log($"[Fase 6 QA] PASS | noche={config.RealNightDurationMinutes} min | clips={audioClipCount} | fantasmas={ghostCount} | puertas={doors.Length} | Bootstrap, jugador, pausa, tutorial, subtítulos y pantallas enlazados.");
         }
 
         private static int VerifyAudioCues()
         {
             var clips = new System.Collections.Generic.List<AudioClip>
             {
-                AudioCueLibrary.Heartbeat(), AudioCueLibrary.RoomTone(), AudioCueLibrary.Door(true), AudioCueLibrary.Door(false),
+                AudioCueLibrary.Heartbeat(), AudioCueLibrary.Door(true), AudioCueLibrary.Door(false),
                 AudioCueLibrary.Pickup(), AudioCueLibrary.UiClick(), AudioCueLibrary.Milestone()
             };
             for (var index = 0; index < 3; index++) clips.Add(AudioCueLibrary.Footstep(index));

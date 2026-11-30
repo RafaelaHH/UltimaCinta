@@ -293,6 +293,7 @@ namespace UltimaCinta.Editor
             ReplaceVan(scene, modelsByName, ref placed, ref omitted, omittedDetails);
             var poiSummary = AnnotateAndSummarizePoi(scene);
             MansionNightLighting.EnsureForScene(scene);
+            MansionAmbientPass.Apply(scene, spaces);
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene, MansionDecorationConstants.ScenePath);
             Debug.Log($"Mansión decorada: objetos colocados {placed}; omitidos {omitted} [{ShortOmissionList(omittedDetails)}]; llaves [{string.Join("; ", keyLocations)}]; lámparas [{string.Join("; ", lampLocations)}]; escondites [{string.Join("; ", hideoutLocations)}]; POI [{poiSummary}]; fusible [{fuseSystemSummary}].");
@@ -716,8 +717,6 @@ namespace UltimaCinta.Editor
 
         private static void AddKeys(Dictionary<string, List<Placement>> placements, Dictionary<string, string> models, HashSet<string> usedModels)
         {
-            AddModel(placements["G-EST"], models, usedModels, "llave", MansionPlacementKind.Key, 1, "Llave_KEY_UPPER");
-            AddModel(placements["U-D1"], models, usedModels, "llave", MansionPlacementKind.Key, 1, "Llave_KEY_BASEMENT");
         }
 
         private static void AddRitualItems(Dictionary<string, List<Placement>> placements, Dictionary<string, string> models, HashSet<string> usedModels)
@@ -1676,7 +1675,7 @@ namespace UltimaCinta.Editor
             TryGetRendererBounds(van, out vanBounds);
             RemoveChildColliders(van.transform);
             placed++;
-            PlaceVanEquipment(container, vanBounds, scene, models, ref placed, ref omitted, omittedDetails);
+            placed += PlaceVanEquipment(container, vanBounds);
         }
 
         private static string AddFuseSystem(Scene scene, List<MansionLayoutSpace> spaces, List<MansionLayoutDoor> doors,
@@ -1743,31 +1742,12 @@ namespace UltimaCinta.Editor
             var fuseBox = electricalBox.AddComponent<FuseBoxInteractable>();
             fuseBox.SetGenerator(powerController);
 
-            const string fuseName = "FUSE_Provisional";
-            var oldFuse = FindChild(generatorContainer, fuseName);
+            var oldFuse = FindChild(generatorContainer, "FUSE_Provisional");
             if (oldFuse != null) UnityEngine.Object.DestroyImmediate(oldFuse);
-            var fuse = GameObject.CreatePrimitive(PrimitiveType.Cube);
-            fuse.name = fuseName;
-            fuse.transform.SetParent(generatorContainer, false);
-            fuse.transform.localScale = Vector3.one * MansionDecorationConstants.FuseMarkerSize;
-            if (TryGetRendererBounds(generatorObject, out var generatorBounds))
-                fuse.transform.position = new Vector3(generatorBounds.center.x,
-                    generatorBounds.max.y + MansionDecorationConstants.FuseMarkerSize * MansionDecorationConstants.Half,
-                    generatorBounds.center.z);
-            else
-                fuse.transform.position = new Vector3(generatorSpace.Bounds.center.x,
-                    MansionGenerator.FloorY(generatorSpace.Level) + 1f, generatorSpace.Bounds.center.y);
-            var fuseCollider = fuse.GetComponent<BoxCollider>();
-            fuseCollider.isTrigger = true;
-            fuse.layer = LayerMask.NameToLayer("Default");
-            var pickup = fuse.AddComponent<PickupInteractable>();
-            pickup.SetItem(LoadOrCreateInventoryItem("FUSE"));
-            AssetDatabase.SaveAssets();
-            placed += 2;
-            Debug.LogWarning("MansionDecorator: no se encontraron modelos de fusible ni caja eléctrica; se colocaron marcadores provisionales FUSE_Provisional y CajaElectrica_Fusible_Provisional.");
+            placed++;
             return provisionalGenerator
-                ? "FUSE_Provisional en B-GEN; caja provisional en G-SER; generador provisional en B-GEN"
-                : "FUSE_Provisional en B-GEN; caja provisional en G-SER; modelo de generador conectado";
+                ? "Fusible en camioneta; caja provisional en G-SER; generador provisional en B-GEN"
+                : "Fusible en camioneta; caja provisional en G-SER; modelo de generador conectado";
         }
 
         private static bool TryFindElectricalBoxPosition(MansionLayoutSpace space, List<MansionLayoutDoor> doors,
@@ -1806,12 +1786,11 @@ namespace UltimaCinta.Editor
             return false;
         }
 
-        private static void PlaceVanEquipment(Transform decorationRoot, Bounds vehicleBounds, Scene scene,
-            Dictionary<string, string> models, ref int placed, ref int omitted, List<string> omittedDetails)
+        private static int PlaceVanEquipment(Transform decorationRoot, Bounds vehicleBounds)
         {
             var gearRoot = new GameObject("Camioneta_Equipo").transform;
             gearRoot.SetParent(decorationRoot, false);
-            gearRoot.gameObject.AddComponent<UltimaCinta.Interaction.VanSupplyInteractable>();
+            var van = gearRoot.gameObject.AddComponent<VanSupplyInteractable>();
             var vanTrigger = gearRoot.gameObject.AddComponent<BoxCollider>();
             vanTrigger.isTrigger = true;
             vanTrigger.center = gearRoot.InverseTransformPoint(vehicleBounds.center);
@@ -1820,103 +1799,7 @@ namespace UltimaCinta.Editor
                 vehicleBounds.size.x / Mathf.Max(0.001f, Mathf.Abs(vanScale.x)),
                 vehicleBounds.size.y / Mathf.Max(0.001f, Mathf.Abs(vanScale.y)),
                 vehicleBounds.size.z / Mathf.Max(0.001f, Mathf.Abs(vanScale.z)));
-            var equipment = new List<(string Stem, int Count, bool Pickup)>
-            {
-                ("linterna", 1, true), ("medidoremf", 1, true), ("termometro", 1, true), ("cinta", 1, true),
-                ("bateria", 2, true), ("diario", 1, true), ("librodeescritura", 1, true), ("velablanca", 2, true),
-                ("ajo", 1, true), ("amuleto", 1, true), ("aguabendita", 1, true), ("estaca", 1, true),
-                ("incienso", 1, true), ("botelladeagua", 1, true), ("camcorder", 1, true)
-            };
-            var slot = 0;
-            var occupied = new List<PlacedObject>();
-            foreach (var item in equipment)
-            {
-                if (!models.TryGetValue(item.Stem, out var path))
-                {
-                    OmitObject("Exterior", item.Stem, "sin candidatos", omittedDetails);
-                    omitted += item.Count;
-                    continue;
-                }
-                var asset = AssetDatabase.LoadAssetAtPath<GameObject>(path);
-                if (asset == null)
-                {
-                    OmitObject("Exterior", item.Stem, "sin candidatos", omittedDetails);
-                    omitted += item.Count;
-                    continue;
-                }
-                for (var copy = 0; copy < item.Count; copy++)
-                {
-                    var instance = PrefabUtility.InstantiatePrefab(asset, scene) as GameObject;
-                    if (instance == null) instance = UnityEngine.Object.Instantiate(asset);
-                    var stem = NormalizeModelName(Path.GetFileNameWithoutExtension(path));
-                    instance.name = stem;
-                    instance.transform.SetParent(gearRoot, false);
-                    var placement = new Placement { Asset = path, Name = stem, Kind = MansionPlacementKind.Surface };
-                    if (!TryGetRendererBounds(instance, out var sourceBounds))
-                    {
-                        OmitObject("Exterior", stem, "sin candidatos", omittedDetails);
-                        UnityEngine.Object.DestroyImmediate(instance);
-                        omitted++;
-                        continue;
-                    }
-                    var column = slot % 4;
-                    var row = slot / 4;
-                    var originalScale = instance.transform.localScale;
-                    var targetSize = TargetSize(placement);
-                    var placedGear = false;
-                    string gearFailure = "fuera del cuarto";
-                    var gearFactor = 1f;
-                    var gearFactors = new[] { 1f, 1.15f / MansionDecorationConstants.ObjectScaleBoost, 1f / MansionDecorationConstants.ObjectScaleBoost };
-                    Bounds bounds = default;
-                    for (var attempt = 0; attempt < gearFactors.Length && !placedGear; attempt++)
-                    {
-                        gearFactor = gearFactors[attempt];
-                        instance.transform.localScale = originalScale;
-                        ScaleToTarget(instance.transform, sourceBounds.size, targetSize * gearFactor, placement);
-                        instance.transform.localRotation = Quaternion.identity;
-                        if (!TryGetRendererBounds(instance, out bounds))
-                        {
-                            gearFailure = "sin candidatos";
-                            continue;
-                        }
-                        var target = new Vector3(vehicleBounds.max.x - 0.45f - column * MansionDecorationConstants.VanGearSpacing,
-                            vehicleBounds.min.y + MansionDecorationConstants.VanGearHeight + bounds.extents.y,
-                            vehicleBounds.center.z - 0.45f + row * MansionDecorationConstants.VanGearSpacing);
-                        SetBoundsCenter(instance.transform, bounds, target);
-                        if (!TryGetRendererBounds(instance, out bounds) || !ContainsBoundsXZ(vehicleBounds, bounds))
-                        {
-                            gearFailure = "fuera del cuarto";
-                            continue;
-                        }
-                        var overlap = FindOverlap(bounds, occupied);
-                        if (overlap != null)
-                        {
-                            gearFailure = "solapa con " + overlap;
-                            continue;
-                        }
-                        placedGear = true;
-                    }
-                    if (!placedGear)
-                    {
-                        OmitObject("Exterior", stem, gearFailure, omittedDetails);
-                        UnityEngine.Object.DestroyImmediate(instance);
-                        omitted++;
-                        continue;
-                    }
-                    if (gearFactor < 0.999f)
-                        Debug.LogWarning($"MansionDecorator: {stem} en Exterior quedó con factor de escala {gearFactor * MansionDecorationConstants.ObjectScaleBoost:0.##}.");
-                    RemoveChildColliders(instance.transform);
-                    if (item.Pickup)
-                    {
-                        var pickup = instance.AddComponent<PickupInteractable>();
-                        pickup.SetItem(LoadOrCreateInventoryItem(stem));
-                    }
-                    AddBoundsCollider(instance, bounds, placement, item.Pickup);
-                    occupied.Add(new PlacedObject { Name = stem, Bounds = bounds });
-                    placed++;
-                    slot++;
-                }
-            }
+            return UltimaCintaVanStockSetup.Configure(van);
         }
 
         private static bool ContainsBoundsXZ(Bounds outer, Bounds inner) => inner.min.x >= outer.min.x && inner.max.x <= outer.max.x &&

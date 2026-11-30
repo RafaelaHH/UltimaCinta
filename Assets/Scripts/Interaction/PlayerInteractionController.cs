@@ -16,7 +16,7 @@ namespace UltimaCinta.Interaction
         private IInteractable lastInteractable;
         private readonly RaycastHit[] _hitBuffer = new RaycastHit[32];
         private static readonly IComparer<RaycastHit> HitDistanceComparer = new RaycastHitDistanceComparer();
-        private void OnGUI() { if (!string.IsNullOrEmpty(_prompt)) GUI.Label(new Rect(Screen.width * 0.5f - 120f, Screen.height * 0.72f, 240f, 28f), _prompt); }
+        private void OnGUI() => UltimaCinta.UI.FieldMessage.Draw(_prompt, .70f);
         public float InteractionDistance => gameConfig != null ? gameConfig.InteractionReachMeters : 0f;
 
         private void Awake()
@@ -42,6 +42,7 @@ namespace UltimaCinta.Interaction
                     if (collider == null || collider.transform == transform || collider.transform.IsChildOf(transform)) continue;
                     var candidate = collider.GetComponentInParent<IInteractable>();
                     if (candidate is VanExitInteractable vanExit && !vanExit.CanInteract(gameObject)) continue;
+                    if (candidate is VanSupplyInteractable van && van.UsesPhysicalAccess(gameObject)) continue;
                     if (candidate != null)
                     {
                         target = candidate;

@@ -9,7 +9,9 @@ namespace UltimaCinta.UI
     {
         [SerializeField] private NightClock nightClock;
         private string _message;
+        private string _reason;
         private bool _visible;
+        private bool _cursorReleased;
         public bool IsVisible => _visible;
         public void Configure(NightClock clock)
         {
@@ -22,12 +24,19 @@ namespace UltimaCinta.UI
         private void OnNightEnded(bool victory)
         {
             _visible = true;
-            _message = victory ? "VICTORIA - EL FANTASMA FUE EXPULSADO" :
+            _message = victory ? "VICTORIA" : "DERROTA";
+            _reason = victory ? "El fantasma fue expulsado." :
                 (nightClock != null ? nightClock.IsEveryoneDead : AllPlayersDead())
-                    ? "DERROTA - TODO EL EQUIPO HA MUERTO" : "DERROTA - AMANECIO";
+                    ? "Todo el equipo ha muerto." : "Amaneció antes de completar el ritual.";
+            if (victory && FindAnyObjectByType<GhostWorldController>() is GhostWorldController world && world.Seals == 3)
+            {
+                if (world.SaveCompletedChapter())
+                    _reason += world.Chapter == 7 ? " Archivo completo: las ocho cintas están restauradas." :
+                        $" Cinta {world.Chapter + 1}/8 restaurada. El próximo expediente queda guardado.";
+                else _reason += $" Metraje guardado: {world.FootageLabel}. Puedes continuar esta cinta en otra partida.";
+            }
             if (victory) UltimaCinta.Audio.PlayerAudioController.LocalInstance?.PlayMilestoneCue();
-            Cursor.lockState = CursorLockMode.None;
-            Cursor.visible = true;
+
         }
         private static bool AllPlayersDead()
         {
@@ -38,20 +47,29 @@ namespace UltimaCinta.UI
         }
         private void OnGUI()
         {
-            if (!_visible) return;
+            if (!_visible || PlayerDeathSequence.IsPlaying) return;
+            if (!_cursorReleased)
+            {
+                _cursorReleased = true;
+                Cursor.lockState = CursorLockMode.None;
+                Cursor.visible = true;
+            }
             GUI.color = new Color(GamePalette.Background.r, GamePalette.Background.g, GamePalette.Background.b, 0.94f);
             GUI.DrawTexture(new Rect(0f, 0f, Screen.width, Screen.height), Texture2D.whiteTexture);
             GUI.color = Color.white;
-            var width = Mathf.Min(Screen.width - 36f, 760f * GameMenuStyles.Scale);
-            var panel = new Rect((Screen.width - width) * 0.5f, Screen.height * 0.28f, width, Screen.height * 0.44f);
+            var scale = GameMenuStyles.Scale;
+            var width = Mathf.Min(Screen.width - 36f, 680f * scale);
+            var height = Mathf.Min(Screen.height - 24f, 400f * scale);
+            var panel = new Rect((Screen.width - width) * 0.5f, (Screen.height - height) * 0.5f, width, height);
             GameMenuStyles.DrawPanel(panel);
-            GameMenuStyles.DrawSubtitle(new Rect(panel.x + 28f, panel.y + 36f, panel.width - 56f, 34f), "REGISTRO DE INVESTIGACIÓN · CINTA CERRADA");
-            GameMenuStyles.DrawTitle(new Rect(panel.x + 34f, panel.y + 84f, panel.width - 68f, 112f), _message);
-            GameMenuStyles.DrawBody(new Rect(panel.x + 52f, panel.y + 202f, panel.width - 104f, 48f),
+            GameMenuStyles.DrawSubtitle(new Rect(panel.x + 28f * scale, panel.y + 30f * scale, panel.width - 56f * scale, 34f * scale), "REGISTRO DE INVESTIGACIÓN · CINTA CERRADA");
+            GameMenuStyles.DrawTitle(new Rect(panel.x + 34f * scale, panel.y + 72f * scale, panel.width - 68f * scale, 76f * scale), _message);
+            GameMenuStyles.DrawBody(new Rect(panel.x + 52f * scale, panel.y + 160f * scale, panel.width - 104f * scale, 68f * scale), _reason);
+            GameMenuStyles.DrawBody(new Rect(panel.x + 52f * scale, panel.y + 236f * scale, panel.width - 104f * scale, 48f * scale),
                 "La grabación termina aquí. El archivo se conserva para el siguiente equipo.");
-            var buttonWidth = Mathf.Min(panel.width - 100f, 360f * GameMenuStyles.Scale);
-            if (GameMenuStyles.Button(new Rect(panel.center.x - buttonWidth * 0.5f, panel.yMax - 74f * GameMenuStyles.Scale,
-                    buttonWidth, 46f * GameMenuStyles.Scale), "VOLVER AL MENÚ PRINCIPAL"))
+            var buttonWidth = Mathf.Min(panel.width - 100f * scale, 360f * scale);
+            if (GameMenuStyles.Button(new Rect(panel.center.x - buttonWidth * 0.5f, panel.yMax - 70f * scale,
+                    buttonWidth, 46f * scale), "VOLVER AL MENÚ PRINCIPAL"))
             {
                 var lobby = FindAnyObjectByType<NetworkLobbyController>();
                 if (lobby != null) lobby.ReturnToTitle();

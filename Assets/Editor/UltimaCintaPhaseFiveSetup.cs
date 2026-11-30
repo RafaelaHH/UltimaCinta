@@ -216,33 +216,7 @@ namespace UltimaCinta.Editor
                 scenePlayer.transform.SetParent(null, true);
                 scenePlayer.transform.SetPositionAndRotation(basePosition, baseRotation);
             }
-            var spawnPoints = new Transform[4];
-            var offsets = new[]
-            {
-                new Vector3(-1.1f, 0f, 0f), new Vector3(-0.35f, 0f, 0f),
-                new Vector3(0.35f, 0f, 0f), new Vector3(1.1f, 0f, 0f)
-            };
-            for (var index = 0; index < spawnPoints.Length; index++)
-            {
-                var point = spawnRoot.transform.Find($"Spawn_{index + 1}");
-                if (point == null)
-                {
-                    var pointObject = new GameObject($"Spawn_{index + 1}");
-                    point = pointObject.transform;
-                    point.SetParent(spawnRoot.transform, false);
-                }
-                point.localPosition = offsets[index];
-                point.localRotation = Quaternion.identity;
-                spawnPoints[index] = point;
-            }
-            var spawnController = spawnRoot.GetComponent<PlayerSpawnPoint>();
-            if (spawnController == null) spawnController = spawnRoot.AddComponent<PlayerSpawnPoint>();
-            var serializedSpawn = new SerializedObject(spawnController);
-            var pointsProperty = serializedSpawn.FindProperty("points");
-            pointsProperty.arraySize = spawnPoints.Length;
-            for (var index = 0; index < spawnPoints.Length; index++)
-                pointsProperty.GetArrayElementAtIndex(index).objectReferenceValue = spawnPoints[index];
-            serializedSpawn.ApplyModifiedPropertiesWithoutUndo();
+            ConfigureOnlineGameplay(scene);
 
             var nightClock = Object.FindFirstObjectByType<NightClock>();
             if (nightClock == null) throw new System.InvalidOperationException("Mansion_Generated no contiene NightClock.");
@@ -259,6 +233,40 @@ namespace UltimaCinta.Editor
             worldObject.Flags &= ~NetworkObjectFlags.DestroyWhenStateAuthorityLeaves;
             EditorUtility.SetDirty(worldObject);
             EditorSceneManager.SaveScene(scene);
+        }
+
+        [MenuItem("Tools/UltimaCinta/Configurar sistemas multijugador")]
+        public static void ConfigureOnlineGameplay()
+        {
+            var scene = EditorSceneManager.OpenScene(MansionScenePath, OpenSceneMode.Single);
+            ConfigureOnlineGameplay(scene);
+            EditorSceneManager.SaveScene(scene);
+        }
+
+        private static void ConfigureOnlineGameplay(Scene scene)
+        {
+            var van = Object.FindAnyObjectByType<VanSupplyInteractable>();
+            if (van == null || van.gameObject.scene != scene)
+                throw new System.InvalidOperationException("Mansion_Generated no contiene la camioneta.");
+
+            var spawnRoot = GameObject.Find("PlayerSpawnPoints");
+            if (spawnRoot == null) spawnRoot = new GameObject("PlayerSpawnPoints");
+            var spawnController = spawnRoot.GetComponent<PlayerSpawnPoint>();
+            if (spawnController == null) spawnController = spawnRoot.AddComponent<PlayerSpawnPoint>();
+            for (var index = 1; index <= PlayerSpawnPoint.SlotCount; index++)
+            {
+                var legacyMarker = spawnRoot.transform.Find($"Spawn_{index}");
+                if (legacyMarker != null) Object.DestroyImmediate(legacyMarker.gameObject);
+            }
+            ConfigureMasterSceneObject(spawnRoot);
+            var serializedSpawn = new SerializedObject(spawnController);
+            serializedSpawn.FindProperty("van").objectReferenceValue = van;
+            serializedSpawn.ApplyModifiedPropertiesWithoutUndo();
+            var generator = Object.FindAnyObjectByType<MansionPowerController>();
+            if (generator == null || generator.gameObject.scene != scene)
+                throw new System.InvalidOperationException("Mansion_Generated no contiene el generador.");
+            ConfigureMasterSceneObject(generator.gameObject);
+            EditorSceneManager.MarkSceneDirty(scene);
         }
 
         private static void ConfigureNetworkInteractables(Scene scene)

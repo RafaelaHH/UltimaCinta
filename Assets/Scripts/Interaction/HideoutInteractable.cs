@@ -28,6 +28,7 @@ namespace UltimaCinta.Interaction
         private FirstPersonLookController look;
         private PlayerInteractionController interaction;
         private Camera playerCamera;
+        private Vector3 originalPosition;
         private Quaternion originalRotation;
         private Vector3 originalCameraLocalPosition;
         private Quaternion originalCameraLocalRotation;
@@ -41,6 +42,7 @@ namespace UltimaCinta.Interaction
         private readonly List<(Renderer Renderer, bool Enabled)> hideoutRenderers = new List<(Renderer, bool)>();
         private Bounds hideoutBounds;
         private int enteredFrame;
+        private bool exitArmed;
         private Coroutine overlayFade;
         private readonly Collider[] capsuleHits = new Collider[32];
         private static GameObject overlayRoot;
@@ -120,6 +122,7 @@ namespace UltimaCinta.Interaction
                 return false;
             }
 
+            originalPosition = interactor.transform.position;
             originalRotation = interactor.transform.rotation;
             originalCameraLocalPosition = playerCamera != null ? playerCamera.transform.localPosition : Vector3.zero;
             originalCameraLocalRotation = playerCamera != null ? playerCamera.transform.localRotation : Quaternion.identity;
@@ -132,6 +135,13 @@ namespace UltimaCinta.Interaction
             lookWasEnabled = look != null && look.enabled;
             interactionWasEnabled = interaction != null && interaction.enabled;
 
+            var hidePosition = new Vector3(hideoutBounds.center.x, hideoutBounds.min.y + 0.02f, hideoutBounds.center.z);
+            if (underBed && !TryFindBedHidingPosition(interactor, out hidePosition))
+            {
+                interactor.GetComponent<PlayerInventory>()?.ShowMessage("El espacio bajo la cama está bloqueado.");
+                return false;
+            }
+
             if (characterController != null) characterController.enabled = false;
             if (movement != null) movement.enabled = false;
             if (look != null && (!underBed || !lookWasEnabled)) look.enabled = false;
@@ -143,27 +153,26 @@ namespace UltimaCinta.Interaction
                 characterController.center = Vector3.up * (BedHiddenControllerHeight * 0.5f);
             }
 
-            var hidePosition = new Vector3(hideoutBounds.center.x, hideoutBounds.min.y + 0.02f, hideoutBounds.center.z);
-            if (underBed && !TryFindBedHidingPosition(out hidePosition))
-            {
-                Debug.LogError($"Escondite {name}: no encontró un espacio libre bajo la cama; se usó el centro como último recurso.", this);
-            }
-            interactor.transform.SetPositionAndRotation(hidePosition, transform.rotation);
-            if (characterController != null) characterController.enabled = characterControllerWasEnabled;
-            if (playerCamera != null && underBed)
+            var facing = Vector3.ProjectOnPlane(originalPosition - hideoutBounds.center, Vector3.up);
+            SetPlayerPose(interactor, hidePosition, facing.sqrMagnitude > .001f ? Quaternion.LookRotation(facing) : originalRotation);
+            if (playerCamera != null)
             {
                 var cameraPosition = playerCamera.transform.position;
                 cameraPosition.x = Mathf.Clamp(cameraPosition.x, hideoutBounds.min.x + 0.1f, hideoutBounds.max.x - 0.1f);
                 cameraPosition.z = Mathf.Clamp(cameraPosition.z, hideoutBounds.min.z + 0.1f, hideoutBounds.max.z - 0.1f);
-                cameraPosition.y = hideoutBounds.min.y + HiddenCameraHeight;
+                cameraPosition.y = underBed ? hideoutBounds.min.y + HiddenCameraHeight : hideoutBounds.center.y;
+                if (underBed) playerCamera.transform.localRotation = Quaternion.identity;
+                else playerCamera.transform.rotation = Quaternion.LookRotation(interactor.transform.forward);
                 playerCamera.transform.position = cameraPosition;
             }
             if (underBed && look != null && lookWasEnabled) look.BeginTemporaryLookLimit(BedLookLimitDegrees);
 
             occupant = interactor;
+            interactor.GetComponent<NetworkPlayerAvatar>()?.SetHidden(true);
             enteredFrame = Time.frameCount;
+            exitArmed = false;
             SetRenderers(interactor.GetComponentsInChildren<Renderer>(true), occupantRenderers, false);
-            SetRenderers(GetComponentsInChildren<Renderer>(true), hideoutRenderers, false);
+            if (!underBed) SetRenderers(GetComponentsInChildren<Renderer>(true), hideoutRenderers, false);
             SetOverlayVisible(true, underBed);
             LogInteraction(true);
             return true;
@@ -172,6 +181,16 @@ namespace UltimaCinta.Interaction
         private void Update()
         {
             if (occupant == null || input == null || Time.frameCount == enteredFrame) return;
+            if (occupant.TryGetComponent<UltimaCinta.Ghost.SanityController>(out var sanity) && sanity.IsDead)
+            {
+                ReleaseOccupant(false);
+                return;
+            }
+            if (!exitArmed)
+            {
+                exitArmed = !input.InteractHeld;
+                return;
+            }
             if (input.InteractPressed) Exit();
         }
 
@@ -183,24 +202,26 @@ namespace UltimaCinta.Interaction
 
         private void Exit()
         {
-            Vector3 position;
-            if (underBed)
+            if (!TryFindFreeExit(out var position))
             {
-                if (!TryFindFreeBedExit(out position))
-                {
-                    Debug.LogError($"Escondite {name}: no encuentra un lado libre y seguro para salir de la cama.", this);
-                    return;
-                }
+                occupant.GetComponent<PlayerInventory>()?.ShowMessage("La salida del escondite está bloqueada.");
+                return;
             }
-            else
-            {
-                var distance = hideoutBounds.extents.z + 0.7f;
-                position = transform.position + transform.forward * distance;
-                position.y = hideoutBounds.min.y + 0.02f;
-            }
+            SetPlayerPose(occupant, position, originalRotation);
+            ReleaseOccupant(true);
+        }
 
-            if (characterController != null) characterController.enabled = false;
-            occupant.transform.SetPositionAndRotation(position, originalRotation);
+        private static void SetPlayerPose(GameObject player, Vector3 position, Quaternion rotation)
+        {
+            player.transform.SetPositionAndRotation(position, rotation);
+            if (player.TryGetComponent<NetworkPlayerAvatar>(out var avatar) && avatar.IsLocalPlayer &&
+                player.TryGetComponent<Fusion.NetworkTransform>(out var networkTransform))
+                networkTransform.Teleport(position, rotation);
+            Physics.SyncTransforms();
+        }
+
+        private void ReleaseOccupant(bool restoreControls)
+        {
             if (look != null) look.EndTemporaryLookLimit();
             if (playerCamera != null)
             {
@@ -211,65 +232,56 @@ namespace UltimaCinta.Interaction
             {
                 characterController.height = originalCharacterControllerHeight;
                 characterController.center = originalCharacterControllerCenter;
-                characterController.enabled = characterControllerWasEnabled;
+                characterController.enabled = restoreControls && characterControllerWasEnabled;
             }
             RestoreRenderers(occupantRenderers);
             RestoreRenderers(hideoutRenderers);
-            if (movement != null) movement.enabled = movementWasEnabled;
-            if (look != null) look.enabled = lookWasEnabled;
-            if (interaction != null) interaction.enabled = interactionWasEnabled;
+            if (restoreControls)
+            {
+                if (movement != null) movement.enabled = movementWasEnabled;
+                if (look != null) look.enabled = lookWasEnabled;
+                if (interaction != null) interaction.enabled = interactionWasEnabled;
+            }
             SetOverlayVisible(false, underBed);
-            LogInteraction(false);
+            occupant.GetComponent<NetworkPlayerAvatar>()?.SetHidden(false);
             occupant = null;
             input = null;
         }
 
-        private bool TryFindFreeBedExit(out Vector3 position)
+        private bool TryFindFreeExit(out Vector3 position)
         {
             var radius = characterController != null ? characterController.radius : 0.3f;
-            var bestBlockers = int.MaxValue;
-            var foundGround = false;
-            var bestPosition = hideoutBounds.center + transform.forward * (hideoutBounds.extents.z + radius + 0.15f);
-            bestPosition.y = hideoutBounds.min.y + 0.02f;
-            var wasEnabled = characterController != null && characterController.enabled;
-            if (characterController != null) characterController.enabled = false;
-            var directions = new[] { transform.right, -transform.right, transform.forward, -transform.forward };
-            foreach (var direction in directions)
-            {
-                var extent = Mathf.Abs(direction.x) > 0.5f ? hideoutBounds.extents.x : hideoutBounds.extents.z;
-                var candidate = hideoutBounds.center + direction * (extent + radius + 0.15f);
-                candidate.y = hideoutBounds.min.y + 0.02f;
-                if (hasRoomBounds && (candidate.x - radius < roomMin.x || candidate.x + radius > roomMax.x ||
-                                      candidate.z - radius < roomMin.y || candidate.z + radius > roomMax.y)) continue;
+            if (TryValidateExit(originalPosition, radius, out position)) return true;
 
-                var rayOrigin = candidate + Vector3.up * 1.4f;
-                if (!Physics.Raycast(rayOrigin, Vector3.down, out _, 1.8f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore)) continue;
-                foundGround = true;
-                var blockers = CountCapsuleBlockers(candidate, radius, originalCharacterControllerHeight,
-                    originalCharacterControllerCenter, originalRotation, occupant);
-                if (blockers >= bestBlockers) continue;
-                bestBlockers = blockers;
-                bestPosition = candidate;
-                if (blockers == 0) break;
+            foreach (var direction in new[] { Vector3.right, Vector3.left, Vector3.forward, Vector3.back,
+                new Vector3(1,0,1), new Vector3(1,0,-1), new Vector3(-1,0,1), new Vector3(-1,0,-1) })
+            {
+                var edge = Vector3.Scale(direction, hideoutBounds.extents);
+                for (var step = 0; step < 3; step++)
+                {
+                    var candidate = hideoutBounds.center + edge + direction.normalized * (radius + 0.22f + step * 0.25f);
+                    candidate.y = originalPosition.y;
+                    if (TryValidateExit(candidate, radius, out position)) return true;
+                }
             }
+            return false;
+        }
 
-            if (characterController != null) characterController.enabled = wasEnabled;
-            if (!foundGround)
-            {
-                Debug.LogError($"Escondite {name}: no encontró suelo libre; sale por el lado más despejado disponible.", this);
-                var direction = transform.forward;
-                bestPosition = hideoutBounds.center + direction * (hideoutBounds.extents.z + radius + 0.15f);
-                bestPosition.y = hideoutBounds.min.y + 0.02f;
-            }
-            else if (bestBlockers > 0)
-            {
-                Debug.LogError($"Escondite {name}: todos los lados de la cama están ocupados; sale por el lado con menos obstáculos ({bestBlockers}).", this);
-            }
-            position = bestPosition;
+        private bool TryValidateExit(Vector3 candidate, float radius, out Vector3 position)
+        {
+            position = default;
+            if (OutsideRoomBounds(candidate, radius)) return false;
+            var origin = candidate + Vector3.up * 0.35f;
+            if (!Physics.Raycast(origin, Vector3.down, out var ground, 0.85f, Physics.DefaultRaycastLayers, QueryTriggerInteraction.Ignore) ||
+                ground.normal.y < 0.7f) return false;
+            candidate.y = ground.point.y + 0.04f;
+            if (CountCapsuleBlockers(candidate, radius, originalCharacterControllerHeight,
+                originalCharacterControllerCenter, originalRotation, occupant) != 0) return false;
+            position = candidate;
             return true;
         }
 
-        private bool TryFindBedHidingPosition(out Vector3 position)
+        private bool TryFindBedHidingPosition(GameObject interactor, out Vector3 position)
         {
             var radius = characterController != null ? characterController.radius : 0.3f;
             var insetX = Mathf.Min(radius + 0.05f, hideoutBounds.extents.x * 0.8f);
@@ -286,7 +298,7 @@ namespace UltimaCinta.Interaction
                 var candidate = new Vector3(Mathf.Lerp(minX, maxX, xFraction), y, Mathf.Lerp(minZ, maxZ, zFraction));
                 if (OutsideRoomBounds(candidate, radius)) continue;
                 if (CountCapsuleBlockers(candidate, radius, BedHiddenControllerHeight,
-                        Vector3.up * (BedHiddenControllerHeight * 0.5f), originalRotation, occupant) > 0) continue;
+                        Vector3.up * (BedHiddenControllerHeight * 0.5f), originalRotation, interactor) > 0) continue;
                 position = candidate;
                 return true;
             }

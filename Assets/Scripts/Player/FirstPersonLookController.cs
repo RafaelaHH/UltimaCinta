@@ -16,8 +16,21 @@ namespace UltimaCinta.Player
         private float _temporaryYawCenter;
         private float _temporaryYawOffset;
         private float _temporaryYawRange;
+        private float _savedPitch;
         private float _temporaryPitchCenter;
         private float _temporaryPitchRange;
+        private bool _simulateInNetwork;
+        private float _pendingYaw;
+
+        public void UseNetworkSimulation() => _simulateInNetwork = true;
+
+        public void ApplyNetworkYaw()
+        {
+            if (isActiveAndEnabled) ApplyYaw(_pendingYaw);
+            _pendingYaw = 0f;
+        }
+
+        private void OnDisable() => _pendingYaw = 0f;
 
         private void Awake()
         {
@@ -43,21 +56,27 @@ namespace UltimaCinta.Player
 
             var look = inputReader.LookDelta * gameConfig.LookSensitivity *
                 GameSettingsStore.LookSensitivity(gameConfig);
-            if (_temporaryLookLimit)
-            {
-                _temporaryYawOffset = Mathf.Clamp(_temporaryYawOffset + look.x, -_temporaryYawRange, _temporaryYawRange);
-                var yaw = transform.eulerAngles;
-                yaw.y = _temporaryYawCenter + _temporaryYawOffset;
-                transform.eulerAngles = yaw;
-                _pitch = Mathf.Clamp(_pitch - look.y, _temporaryPitchCenter - _temporaryPitchRange,
-                    _temporaryPitchCenter + _temporaryPitchRange);
-            }
-            else
-            {
-                transform.Rotate(Vector3.up, look.x, Space.Self);
-                _pitch = Mathf.Clamp(_pitch - look.y, -89f, 89f);
-            }
+            if (_simulateInNetwork) _pendingYaw += look.x;
+            else ApplyYaw(look.x);
+
+            _pitch = _temporaryLookLimit
+                ? Mathf.Clamp(_pitch - look.y, _temporaryPitchCenter - _temporaryPitchRange, _temporaryPitchCenter + _temporaryPitchRange)
+                : Mathf.Clamp(_pitch - look.y, -89f, 89f);
             viewPivot.localRotation = Quaternion.Euler(_pitch, 0f, 0f);
+        }
+
+        private void ApplyYaw(float delta)
+        {
+            if (!_temporaryLookLimit)
+            {
+                transform.Rotate(Vector3.up, delta, Space.Self);
+                return;
+            }
+
+            _temporaryYawOffset = Mathf.Clamp(_temporaryYawOffset + delta, -_temporaryYawRange, _temporaryYawRange);
+            var yaw = transform.eulerAngles;
+            yaw.y = _temporaryYawCenter + _temporaryYawOffset;
+            transform.eulerAngles = yaw;
         }
 
         public float StandingViewHeight => _standingViewHeight;
@@ -68,15 +87,17 @@ namespace UltimaCinta.Player
             _temporaryYawCenter = transform.eulerAngles.y;
             _temporaryYawOffset = 0f;
             _temporaryYawRange = Mathf.Abs(degrees);
-            _temporaryPitchCenter = _pitch;
-            _temporaryPitchRange = Mathf.Abs(degrees);
+            _savedPitch = _pitch;
+            _pitch = _temporaryPitchCenter = 0f;
+            _temporaryPitchRange = 0f;
+            if (viewPivot) viewPivot.localRotation = Quaternion.identity;
         }
 
         public void EndTemporaryLookLimit()
         {
             if (_temporaryLookLimit)
             {
-                _pitch = _temporaryPitchCenter;
+                _pitch = _savedPitch;
                 if (viewPivot != null) viewPivot.localRotation = Quaternion.Euler(_pitch, 0f, 0f);
             }
             _temporaryLookLimit = false;

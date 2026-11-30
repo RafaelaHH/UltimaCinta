@@ -13,5 +13,5 @@ MonoBehaviour:
   m_Name: Vela negra
   m_EditorClassIdentifier: Assembly-CSharp::UltimaCinta.Data.InventoryItem
   displayName: Vela negra
-  visualPrefab: {fileID: 919132149155446097, guid: 83c7609752b45de418b8278b552dbdc4, type: 3}
+  visualPrefab: {fileID: 919132149155446097, guid: 6b2568ebb19165d4994f33cb197e4bed, type: 3}
   kind: 0

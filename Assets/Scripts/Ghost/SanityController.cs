@@ -38,13 +38,14 @@ namespace UltimaCinta.Ghost
             if (playerCamera == null) playerCamera = GetComponentInChildren<Camera>();
             if (gameConfig == null) gameConfig = Resources.Load<GameConfig>("GameConfig");
             if (currentSanity < 0f && gameConfig != null) currentSanity = gameConfig.StartingSanity;
+            if (!GetComponent<ArchiveCinematic>()) gameObject.AddComponent<ArchiveCinematic>();
             _fearAudio = GetComponent<AudioSource>();
             _stamina = GetComponent<UltimaCinta.Player.StaminaResource>();
             if (_fearAudio == null) _fearAudio = gameObject.AddComponent<AudioSource>();
             _fearAudio.playOnAwake = false;
             _fearAudio.loop = false;
             _fearAudio.spatialBlend = 0f;
-            if (_whisperClip == null) _whisperClip = CreateWhisperClip();
+            if (_whisperClip == null) _whisperClip = Resources.Load<AudioClip>("ArchiveAudio/Susurro") ?? CreateWhisperClip();
             _breathingAudio = gameObject.AddComponent<AudioSource>();
             _breathingAudio.playOnAwake = false;
             _breathingAudio.loop = true;
@@ -112,7 +113,8 @@ namespace UltimaCinta.Ghost
                     _ => "SAL DE AQUÍ"
                 };
                 PlayWhisper();
-                if (atZero) ShowHallucination();
+                if (_hallucination == "MIRA DETRÁS DE TI") StartCoroutine(BehindYou());
+                else if (atZero) ShowHallucination();
                 Debug.Log($"[Fase 3] Alucinación de cordura activada; cordura={currentSanity:0}; visible={!string.IsNullOrEmpty(_hallucination)}.", this);
             }
             if (currentSanity < gameConfig.HallucinationSanityThreshold && _whisperTimer >= gameConfig.SanityWhisperIntervalSeconds)
@@ -183,20 +185,47 @@ namespace UltimaCinta.Ghost
             return clip;
         }
 
+        private System.Collections.IEnumerator BehindYou()
+        {
+            if (!playerCamera) yield break;
+            var behind = playerCamera.transform.position - Vector3.ProjectOnPlane(playerCamera.transform.forward, Vector3.up).normalized * gameConfig.HallucinationDistanceMeters;
+            yield return new WaitForSeconds(.45f);
+            if (_dead || UltimaCinta.UI.GameSettingsStore.ReducedScares) yield break;
+            ShowHallucination();
+            if (!_hallucinationVisual) yield break;
+            behind.y = transform.position.y;
+            var apparition = _hallucinationVisual;
+            apparition.transform.position = behind;
+            apparition.transform.LookAt(new Vector3(transform.position.x, behind.y, transform.position.z));
+            var actor = apparition.GetComponentInChildren<Animator>();
+            if (actor && actor.HasState(0, Animator.StringToHash("Base Layer.Vigilar"))) actor.Play("Vigilar");
+            float until = Time.time + 2f;
+            while (Time.time < until && !_dead && apparition)
+            {
+                if (Vector3.Dot(playerCamera.transform.forward, (behind + Vector3.up - playerCamera.transform.position).normalized) > .65f)
+                {
+                    var clip = Resources.Load<AudioClip>("ArchiveAudio/Grito");
+                    if (actor && actor.HasState(0, Animator.StringToHash("Base Layer.Sobresalto"))) actor.Play("Sobresalto", 0, 0f);
+                    if (clip) _fearAudio.PlayOneShot(clip, .5f);
+                    yield return new WaitForSeconds(.32f);
+                    break;
+                }
+                yield return null;
+            }
+            if (apparition) Destroy(apparition);
+        }
+
         private void ShowHallucination()
         {
-            if (_ghost == null || _ghost.Type == null || _ghost.Type.GhostPrefab == null || playerCamera == null) return;
+            var type = _ghost && _ghost.Type ? _ghost.Type : FindAnyObjectByType<GhostWorldController>()?.CurrentType;
+            if (!type || !type.GhostPrefab || !playerCamera) return;
             if (_hallucinationVisual != null) Destroy(_hallucinationVisual);
-            _hallucinationVisual = Instantiate(_ghost.Type.GhostPrefab);
+            _hallucinationVisual = GhostAgent.CreateVisualOnly(type.GhostPrefab);
             _hallucinationVisual.name = "Alucinación de cordura";
             var forward = playerCamera.transform.forward;
             _hallucinationVisual.transform.position = playerCamera.transform.position + forward * gameConfig.HallucinationDistanceMeters
                 - playerCamera.transform.right * 0.45f;
             _hallucinationVisual.transform.rotation = Quaternion.LookRotation(-forward, Vector3.up);
-            foreach (var component in _hallucinationVisual.GetComponentsInChildren<MonoBehaviour>(true))
-                if (component is GhostAgent || component is UnityEngine.AI.NavMeshAgent || component is GhostCameraInterference)
-                    component.enabled = false;
-            foreach (var collider in _hallucinationVisual.GetComponentsInChildren<Collider>(true)) collider.enabled = false;
             SetLayerRecursively(_hallucinationVisual.transform, LayerMask.NameToLayer("Ghost"));
         }
 
@@ -242,13 +271,41 @@ namespace UltimaCinta.Ghost
         {
             if (_dead) return;
             _dead = true;
-            Debug.Log($"[Fase 3] Jugador muerto; activa modo espectador con cordura={currentSanity:0}.", this);
+            GetComponent<UltimaCinta.UI.PauseMenuController>()?.ConfigureRole(false);
             var movement = GetComponent<UltimaCinta.Player.FirstPersonMovementController>();
             var look = GetComponent<UltimaCinta.Player.FirstPersonLookController>();
             var interaction = GetComponent<UltimaCinta.Interaction.PlayerInteractionController>();
+            var actions = GetComponent<UltimaCinta.Player.PlayerActionRouter>();
+            var input = GetComponent<UltimaCinta.Player.PlayerInputReader>();
+            var capsule = GetComponent<CharacterController>();
             if (movement != null) movement.enabled = false;
             if (look != null) look.enabled = false;
             if (interaction != null) interaction.enabled = false;
+            if (actions != null) actions.enabled = false;
+            var inventory = GetComponent<UltimaCinta.Player.PlayerInventory>();
+            if (inventory)
+            {
+                for (int slot = 0; slot < inventory.Capacity; slot++)
+                {
+                    if (!inventory.GetItem(slot)) continue;
+                    inventory.Select(slot);
+                    inventory.DropSelected();
+                }
+            }
+            if (input != null) input.enabled = false;
+            var journal = GetComponent<GhostJournal>();
+            if (journal) journal.enabled = false;
+            var cameraInput = GetComponent<UltimaCinta.CameraSystem.PlayerCameraInput>();
+            if (cameraInput) cameraInput.enabled = false;
+            var flashlight = GetComponent<UltimaCinta.CameraSystem.FlashlightController>();
+            if (flashlight && flashlight.IsOn) flashlight.Toggle();
+            if (capsule != null) capsule.enabled = false;
+            if (_breathingAudio != null) _breathingAudio.Stop();
+            gameObject.AddComponent<PlayerDeathSequence>().Begin(playerCamera, gameConfig, BeginSpectating);
+        }
+
+        private void BeginSpectating()
+        {
             var spectator = GetComponent<GhostSpectatorController>();
             if (spectator == null) spectator = gameObject.AddComponent<GhostSpectatorController>();
             spectator.SetGameConfig(gameConfig);

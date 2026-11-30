@@ -39,24 +39,7 @@ namespace UltimaCinta.UI
         private void OnGUI()
         {
             if (_remaining <= 0f || !GameSettingsStore.SubtitlesEnabled) return;
-            var width = Mathf.Min(Screen.width - 40f, 760f * GameMenuStyles.Scale);
-            var rect = new Rect((Screen.width - width) * 0.5f, Screen.height - 98f * GameMenuStyles.Scale,
-                width, 58f * GameMenuStyles.Scale);
-            GUI.color = GamePalette.Panel;
-            GUI.DrawTexture(rect, Texture2D.whiteTexture);
-            GUI.color = GamePalette.Lamp;
-            GUI.DrawTexture(new Rect(rect.x, rect.y, 3f * GameMenuStyles.Scale, rect.height), Texture2D.whiteTexture);
-            GUI.color = GamePalette.Paper;
-            var style = new GUIStyle(GUI.skin.label)
-            {
-                alignment = TextAnchor.MiddleCenter,
-                fontSize = Mathf.RoundToInt(17f * GameMenuStyles.Scale),
-                fontStyle = FontStyle.Bold,
-                wordWrap = true
-            };
-            style.normal.textColor = GamePalette.Paper;
-            GUI.Label(new Rect(rect.x + 18f, rect.y + 3f, rect.width - 36f, rect.height - 6f), _message, style);
-            GUI.color = Color.white;
+            FieldMessage.Draw(_message, .84f);
         }
 
         private void OnDestroy()

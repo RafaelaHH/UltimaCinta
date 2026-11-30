@@ -21,10 +21,16 @@ namespace UltimaCinta.Player
         private InputAction _dropItem;
         private InputAction _useItem;
 
+#if DEVELOPMENT_BUILD || UNITY_EDITOR
+        internal Vector2? ProbeMove { get; set; }
+        public Vector2 Move => ProbeMove ?? _move?.ReadValue<Vector2>() ?? Vector2.zero;
+#else
         public Vector2 Move => _move?.ReadValue<Vector2>() ?? Vector2.zero;
+#endif
         public Vector2 LookDelta => _look?.ReadValue<Vector2>() ?? Vector2.zero;
         public bool SprintHeld => _sprint?.IsPressed() ?? false;
         public bool CrouchHeld => _crouch?.IsPressed() ?? false;
+        public bool InteractHeld => _interact?.IsPressed() ?? false;
         public bool InteractPressed => _interact?.WasPressedThisFrame() ?? false;
         public bool NightVisionPressed => _nightVision?.WasPressedThisFrame() ?? false;
         public float ZoomDelta => _zoom?.ReadValue<Vector2>().y ?? 0f;

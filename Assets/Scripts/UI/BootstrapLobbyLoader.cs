@@ -15,6 +15,11 @@ namespace UltimaCinta.UI
 
         private void Awake()
         {
+            var menuCamera = gameObject.AddComponent<Camera>();
+            menuCamera.clearFlags = CameraClearFlags.SolidColor;
+            menuCamera.backgroundColor = Color.black;
+            menuCamera.cullingMask = 0;
+            gameObject.AddComponent<AudioListener>();
             if (gameConfig == null) gameConfig = Resources.Load<GameConfig>("GameConfig");
             GameSettingsStore.Apply(gameConfig);
             _uiAudio = gameObject.AddComponent<AudioSource>();
@@ -42,14 +47,15 @@ namespace UltimaCinta.UI
             GameMenuStyles.DrawBackdrop();
             var scale = GameMenuStyles.Scale;
             var width = Mathf.Min(Screen.width - 36f, 610f * scale);
-            var panel = new Rect((Screen.width - width) * 0.5f, Screen.height * 0.19f, width, Screen.height * 0.62f);
+            var height = Mathf.Min(Screen.height - 24f, 552f * scale);
+            var panel = new Rect((Screen.width - width) * 0.5f, (Screen.height - height) * 0.5f, width, height);
             GameMenuStyles.DrawPanel(panel);
 
-            GameMenuStyles.DrawSubtitle(new Rect(panel.x + 32f, panel.y + 26f, panel.width - 64f, 30f), "ARCHIVO 01 · MANSIÓN SAN TELMO");
-            GameMenuStyles.DrawTitle(new Rect(panel.x + 30f, panel.y + 58f, panel.width - 60f, 70f), "ÚLTIMA CINTA");
-            GameMenuStyles.DrawBody(new Rect(panel.x + 46f, panel.y + 128f, panel.width - 92f, 46f),
+            GameMenuStyles.DrawSubtitle(new Rect(panel.x + 32f * scale, panel.y + 26f * scale, panel.width - 64f * scale, 30f * scale), "ARCHIVO 01 · MANSIÓN SAN TELMO");
+            GameMenuStyles.DrawTitle(new Rect(panel.x + 30f * scale, panel.y + 58f * scale, panel.width - 60f * scale, 70f * scale), "ÚLTIMA CINTA");
+            GameMenuStyles.DrawBody(new Rect(panel.x + 46f * scale, panel.y + 128f * scale, panel.width - 92f * scale, 46f * scale),
                 "La cinta sigue grabando después de que el equipo deja de responder.");
-            GameMenuStyles.DrawRule(panel.x + 56f, panel.y + 184f, panel.width - 112f);
+            GameMenuStyles.DrawRule(panel.x + 56f * scale, panel.y + 184f * scale, panel.width - 112f * scale);
 
             var buttonWidth = Mathf.Min(panel.width - 120f, 360f * scale);
             var buttonHeight = 48f * scale;
@@ -57,7 +63,7 @@ namespace UltimaCinta.UI
             var y = panel.y + 214f * scale;
             if (_showOptions)
             {
-                GameSettingsView.Draw(gameConfig, new Rect(panel.x + 54f, y, panel.width - 108f, 184f * scale));
+                GameSettingsView.Draw(gameConfig, new Rect(panel.x + 54f * scale, y, panel.width - 108f * scale, 184f * scale));
                 if (GameMenuStyles.Button(new Rect(x, panel.yMax - 72f * scale, buttonWidth, buttonHeight), "VOLVER"))
                 {
                     PlayClick();
@@ -67,7 +73,14 @@ namespace UltimaCinta.UI
                 return;
             }
 
-            if (GameMenuStyles.Button(new Rect(x, y, buttonWidth, buttonHeight), "JUGAR · MODO ONLINE"))
+            if (GameMenuStyles.Button(new Rect(x, y, buttonWidth, buttonHeight), "JUGAR SOLO"))
+            {
+                PlayClick();
+                GameSettingsStore.Save();
+                SceneManager.LoadScene("Mansion_Generated", LoadSceneMode.Single);
+            }
+            y += buttonHeight + 12f * scale;
+            if (GameMenuStyles.Button(new Rect(x, y, buttonWidth, buttonHeight), "JUGAR ONLINE"))
             {
                 PlayClick();
                 GameSettingsStore.Save();
@@ -86,8 +99,11 @@ namespace UltimaCinta.UI
                 GameSettingsStore.Save();
                 Application.Quit();
             }
-            GameMenuStyles.DrawSubtitle(new Rect(panel.x + 36f, panel.yMax - 38f * scale, panel.width - 72f, 24f * scale),
-                "SHARED MODE · 2–4 INVESTIGADORES");
+            if (!string.IsNullOrEmpty(NetworkLobbyController.LastDisconnectMessage))
+                GameMenuStyles.DrawBody(new Rect(panel.x + 46f * scale, panel.yMax - 81f * scale, panel.width - 92f * scale, 42f * scale),
+                    NetworkLobbyController.LastDisconnectMessage);
+            GameMenuStyles.DrawSubtitle(new Rect(panel.x + 36f * scale, panel.yMax - 38f * scale, panel.width - 72f * scale, 24f * scale),
+                "UNA NOCHE PARA SOBREVIVIR");
         }
 
         private void PlayClick()

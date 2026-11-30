@@ -50,10 +50,21 @@ namespace UltimaCinta.Audio
         {
             if (ghostAgent == null || ghostAgent.Type == null || gameConfig == null || _source == null) return;
             var profile = ghostAgent.Type.SoundProfile;
-            _source.PlayOneShot(AudioCueLibrary.GhostCue(profile, state),
+            if (repeat && _source.isPlaying) return;
+            var key = profile switch
+            {
+                GhostSoundProfile.Wraith => state == GhostState.Hunting && !repeat ? "Grito" : "Sollozo",
+                GhostSoundProfile.Poltergeist => state == GhostState.Activity || repeat ? "Caida" : "Susurro",
+                GhostSoundProfile.Vampire => state == GhostState.Hunting ? "Voces" : "Susurro",
+                _ => state == GhostState.Hunting && !repeat ? "Grito" : "Voces"
+            };
+            var clip = Resources.Load<AudioClip>("ArchiveAudio/" + key);
+            if (!clip) return;
+            if (!repeat) _source.Stop();
+            _source.PlayOneShot(clip,
                 gameConfig.Audio.GhostVolume * (repeat ? 0.72f : 1f));
             if (state != GhostState.Wandering)
-                SubtitleOverlay.ShowAt(transform.position, gameConfig.Audio.GhostMaxDistanceMeters, SubtitleFor(state));
+                SubtitleOverlay.ShowAt(transform.position, gameConfig.Audio.GhostMaxDistanceMeters, key switch { "Sollozo" => "Alguien llora entrecortadamente.", "Grito" => "¡Un alarido!", "Caida" => "Algo se estrella en el suelo.", "Susurro" => "Se oye un susurro.", _ => "Se oyen voces." });
         }
 
         private void ApplyDistanceSettings()
@@ -62,14 +73,6 @@ namespace UltimaCinta.Audio
             _source.minDistance = gameConfig.Audio.GhostMinDistanceMeters;
             _source.maxDistance = gameConfig.Audio.GhostMaxDistanceMeters;
         }
-
-        private static string SubtitleFor(GhostState state) => state switch
-        {
-            GhostState.Activity => "Un sonido áspero resuena en la habitación.",
-            GhostState.Hunting => "El fantasma ruge y empieza a cazar.",
-            GhostState.Resting => "El sonido del fantasma se aleja.",
-            _ => ""
-        };
 
         private void OnDestroy()
         {

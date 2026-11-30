@@ -97,7 +97,7 @@ namespace UltimaCinta.CameraSystem
                 if (nightVision) _color.colorFilter.value = new Color(0.2f, 1f, 0.3f);
             }
             if (playerCamera != null && _ghostLayer >= 0)
-                playerCamera.cullingMask = resources.IsPowered ? _baseCullingMask | (1 << _ghostLayer) : _baseCullingMask;
+                playerCamera.cullingMask = nightVision ? _baseCullingMask | (1 << _ghostLayer) : _baseCullingMask;
         }
 
         private void RefreshSanityEffects(float sanity)
@@ -122,6 +122,7 @@ namespace UltimaCinta.CameraSystem
                 ? Mathf.Clamp01(_interference.InterferenceAmount) : 0f;
             var tuning = config != null ? config.Audio : null;
             if (tuning == null) amount = 0f;
+            if (UltimaCinta.UI.GameSettingsStore.ReducedScares) amount *= .25f;
 
             if (_filmGrain != null)
             {

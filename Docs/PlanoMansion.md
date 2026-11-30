@@ -1,5 +1,9 @@
 # Plano de la mansión
 
+La edición **Mansión ampliada** conserva el plano base de las tablas y añade geometría en la escena de producción con `MansionWings.Apply`. Dos alas de 30 × 30 m se conectan al oeste con la sala y al este con el Archivo. Un pasaje trasero de 50,8 × 5 m enlaza ambas y desemboca en la biblioteca y el estudio. Estos dos recintos se prolongan nueve metros hacia el norte. El frente de la camioneta, las llaves y los accesos a las otras plantas conservan su posición.
+
+La ampliación añade 2.162 m² brutos de planta baja: dos alas de 900 m², 254 m² de pasaje y 108 m² de estudio y biblioteca. Los dieciocho cuartos de las alas entran en el sorteo de la entidad y contienen seis armarios para esconderse. Las tres inscripciones originales se distribuyen entre el salón de música, el taller de maniquíes y la biblioteca ampliada. Los sellos se mantienen en la galería del Archivo.
+
 Diseño de casa familiar grande y descuidada; geometría de celdas ortogonales. 31 recintos. Coordenadas en metros, punto decimal; los rectángulos son (x0; z0; x1; z1). Particiones compartidas: eje en la frontera; se descuentan 0.09 m a cada lado de muro de 0.18 m. Muros exteriores se construyen hacia fuera. Huella baja aprox. 36.8 × 26 m; porches y camioneta amplían el conjunto. Alturas libres: sótano y plantas 2.70 m, desván 2.60 m; piso entre niveles 0.326 m. Cotas de piso: sótano -3.026, planta baja 0, primer piso 3.026, desván 6.052 m.
 
 ## Espacios por planta
@@ -15,7 +19,7 @@ Diseño de casa familiar grande y descuidada; geometría de celdas ortogonales. 
 | B-BOD | Bodega | (6.0; 2.6; 12.0; 7.6) | 2.70 | habitación | Frascos con etiquetas arrancadas | apagada |
 | B-CAL | Caldera | (-9.2; -5.8; -5.2; 0.8) | 2.70 | habitación | Hollín como dedos | parpadeante |
 
-B-ESC es un vestíbulo propio de 3.8 × 6.8 m para S3. S3 es recta: hueco de 1.2 × 4.48 m, contrahuellas de 0.178 m y huellas de 0.28 m. No ocupa los tramos de corredor ni cruza muros. P-B1, P-B4, P-B5 y P-B6 quedan fuera del hueco. P-B7 es una segunda salida exterior desde la caldera, por una escalera exterior protegida en un pozo; KEY_BASEMENT habilita la puerta desde ambos lados.
+B-ESC es un vestíbulo propio de 3.8 × 6.8 m para S3. S3 es recta: hueco de 1.2 × 4.48 m, contrahuellas de 0.178 m y huellas de 0.28 m. No ocupa los tramos de corredor ni cruza muros. P-B1, P-B4, P-B5 y P-B6 quedan fuera del hueco. P-B7 es una segunda salida exterior desde la caldera, por una escalera exterior protegida en un pozo. La llave del sótano abre la puerta desde ambos lados. Las llaves se encuentran encima de las cajoneras del estudio (G-EST) y del dormitorio principal (U-D1). El fusible sale de la camioneta y se instala en la caja de G-SER.
 
 ### Planta baja
 
@@ -163,6 +167,10 @@ Total: 9; máximo dos por habitación, con escondites en cocina, recibidor y só
 ## Rutas y plantillas
 
 Rutas de planta baja: recibidor → comedor → cocina; recibidor → cocina; recibidor → sala → estudio → biblioteca → baño de visitas → cocina. S1 y S2 conectan el primer piso con recorridos distintos; S3 conecta el sótano y P-B7 da una segunda salida independiente. Plantillas repetibles con variación de mobiliario: dormitorio 6 × 5 m, baño 4 × 5 m, trastero 4 × 5 m.
+
+### Geometría en Unity (V2-03)
+
+Las losas, paredes y escaleras que alimentan el NavMesh usan la capa `MansionNavigation`. Reservar `Ghost` para entidades y efectos que controla la camcorder. La rampa física de cada escalera interior usa la longitud inclinada y su cara superior une las dos cotas del plano. Para actualizar la escena de producción, ejecutar **Tools → UltimaCinta → V2 → Aplicar ambientación de la mansión** y **Tools → UltimaCinta → 4. Hornear NavMesh de mansión**.
 
 ## Constantes
 

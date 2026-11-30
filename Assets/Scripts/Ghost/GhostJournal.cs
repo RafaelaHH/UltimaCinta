@@ -1,5 +1,7 @@
 using System.Collections.Generic;
 using System.Linq;
+using UltimaCinta.Data;
+using UltimaCinta.Interaction;
 using UnityEngine;
 
 namespace UltimaCinta.Ghost
@@ -7,13 +9,16 @@ namespace UltimaCinta.Ghost
     [DisallowMultipleComponent]
     public sealed class GhostJournal : MonoBehaviour
     {
-        private enum JournalSection { Evidencias, Fantasmas, Ritual, Notas }
-        private static readonly string[] SectionLabels = { "EVIDENCIAS", "FANTASMAS", "RITUAL", "NOTAS" };
+        private enum JournalSection { Tareas, Evidencias, Fantasmas, Ritual, Equipo, Notas, Cartas }
+        private static readonly string[] SectionLabels = { "TAREAS", "EVIDENCIAS", "FANTASMAS", "RITUAL", "EQUIPO", "NOTAS", "CARTAS" };
         private static readonly GhostEvidence[] AllEvidence = (GhostEvidence[])System.Enum.GetValues(typeof(GhostEvidence));
 
         [SerializeField] private GhostType[] catalog = new GhostType[0];
         private readonly HashSet<GhostEvidence> _marked = new HashSet<GhostEvidence>();
         private readonly List<GhostType> _candidateBuffer = new List<GhostType>();
+        private readonly List<InventoryItem> _checklistItems = new();
+        private Vector2 _equipmentScroll;
+        private readonly string[] _testimonyLocations = { "comedor", "estudio", "biblioteca" };
         private JournalSection _section;
         private bool _open;
         private bool _movementWasEnabled;
@@ -48,11 +53,22 @@ namespace UltimaCinta.Ghost
 
         private void Awake()
         {
+            foreach (var station in FindObjectsByType<ArchiveInscription>())
+                if (!station.seal && !string.IsNullOrEmpty(station.location) && station.gameObject.scene == gameObject.scene)
+                    _testimonyLocations[station.symbol] = station.location;
             _movement = GetComponent<UltimaCinta.Player.FirstPersonMovementController>();
             _look = GetComponent<UltimaCinta.Player.FirstPersonLookController>();
             _interaction = GetComponent<UltimaCinta.Interaction.PlayerInteractionController>();
             _inventory = GetComponent<UltimaCinta.Player.PlayerInventory>();
             _sharedWorld = FindAnyObjectByType<GhostWorldController>();
+        }
+
+        public bool OpenFromVan()
+        {
+            if (!HasJournal()) return false;
+            _section = JournalSection.Tareas;
+            SetOpen(true);
+            return true;
         }
 
         public void MarkEvidence(GhostEvidence evidence)
@@ -81,17 +97,21 @@ namespace UltimaCinta.Ghost
             }
 
             var previousColor = GUI.color;
+            var previousMatrix = GUI.matrix;
+            var previousDepth = GUI.depth;
+            GUI.depth = -100;
             GUI.color = new Color(0f, 0f, 0f, 0.62f);
             GUI.DrawTexture(new Rect(0f, 0f, Screen.width, Screen.height), Texture2D.whiteTexture);
-            var panelWidth = Mathf.Min(900f, Screen.width - 32f);
-            var panelHeight = Mathf.Min(540f, Screen.height - 32f);
-            var panel = new Rect((Screen.width - panelWidth) * 0.5f, (Screen.height - panelHeight) * 0.5f, panelWidth, panelHeight);
+            const float panelWidth = 900f, panelHeight = 570f;
+            float scale = Mathf.Min(1f, (Screen.width - 16f) / panelWidth, (Screen.height - 16f) / panelHeight);
+            GUIUtility.ScaleAroundPivot(Vector2.one * scale, Vector2.zero);
+            var panel = new Rect((Screen.width / scale - panelWidth) * 0.5f, (Screen.height / scale - panelHeight) * 0.5f, panelWidth, panelHeight);
             GUI.color = new Color(0.32f, 0.22f, 0.14f);
-            GUI.Box(panel, GUIContent.none);
+            GUI.DrawTexture(panel, Texture2D.whiteTexture);
             var page = new Rect(panel.x + 10f, panel.y + 10f, panel.width - 20f, panel.height - 20f);
             GUI.color = new Color(0.91f, 0.84f, 0.68f);
-            GUI.Box(page, GUIContent.none);
-            GUI.color = previousColor;
+            GUI.DrawTexture(page, Texture2D.whiteTexture);
+            GUI.color = Color.white;
 
             var ink = new Color(0.18f, 0.14f, 0.10f);
             var title = new GUIStyle(GUI.skin.label) { alignment = TextAnchor.MiddleCenter, fontSize = 24, fontStyle = FontStyle.Bold };
@@ -104,13 +124,16 @@ namespace UltimaCinta.Ghost
             DrawNavigation(nav, ink);
             GUI.color = new Color(0.42f, 0.31f, 0.20f, 0.38f);
             GUI.Box(new Rect(content.x - 8f, content.y, 1f, content.height), GUIContent.none);
-            GUI.color = previousColor;
+            GUI.color = Color.white;
 
             switch (_section)
             {
+                case JournalSection.Tareas: DrawTasks(content, ink); break;
                 case JournalSection.Evidencias: DrawEvidenceSection(content, ink); break;
                 case JournalSection.Fantasmas: DrawGhostSection(content, ink); break;
                 case JournalSection.Ritual: DrawRitualSection(content, ink); break;
+                case JournalSection.Equipo: DrawEquipmentSection(content, ink); break;
+                case JournalSection.Cartas: DrawLetters(content, ink); break;
                 case JournalSection.Notas: DrawNotesSection(content, ink); break;
             }
 
@@ -119,6 +142,8 @@ namespace UltimaCinta.Ghost
             GUI.Label(new Rect(page.x + 20f, page.yMax - 34f, page.width - 180f, 22f), "ÚLTIMA CINTA  ·  Registro de campo", footer);
             if (GUI.Button(new Rect(page.xMax - 126f, page.yMax - 40f, 106f, 30f), "Cerrar [J]")) SetOpen(false);
             GUI.color = previousColor;
+            GUI.matrix = previousMatrix;
+            GUI.depth = previousDepth;
         }
 
         private void DrawJournalPrompt()
@@ -148,6 +173,51 @@ namespace UltimaCinta.Ghost
                 GUI.color = _section == section ? new Color(0.65f, 0.51f, 0.32f) : new Color(0.78f, 0.70f, 0.53f);
                 if (GUI.Button(button, SectionLabels[index], style)) _section = section;
                 GUI.color = tabColor;
+            }
+        }
+
+        private void DrawLetters(Rect area, Color ink)
+        {
+            DrawSectionTitle(area, "Correspondencia familiar", "Fragmentos recuperados por tu equipo.", ink);
+            if (!_sharedWorld) return;
+            var style = BodyStyle(ink);
+            style.wordWrap = true;
+            float y = area.y + 76;
+            for (int i = 0; i < 3; i++)
+            {
+                var text = (_sharedWorld.ReadPages & (1 << i)) != 0 ? _sharedWorld.Letter(i) : "Aún falta esta carta.";
+                GUI.Label(new Rect(area.x + 14, y, area.width - 28, 58), _testimonyLocations[i] + " · " + text, style);
+                y += 60;
+            }
+            string reward = _sharedWorld.Echo >= 2 ? $"Canales descifrados: {_sharedWorld.Frequency(0)} / {_sharedWorld.Frequency(1)} / {_sharedWorld.Frequency(2)}." : "";
+            if (_sharedWorld.Echo >= 4)
+                for (int i = 0; i < 3; i++)
+                    reward += "  " + (i+1) + " · " + ArchiveInscription.Symbols[_sharedWorld.ArchiveSymbol(_sharedWorld.Reversed ? 2-i : i)];
+            GUI.Label(new Rect(area.x + 14, y, area.width - 28, 90), _sharedWorld.EchoHint + " " + reward, style);
+        }
+
+        private void DrawTasks(Rect area, Color ink)
+        {
+            DrawSectionTitle(area, "La última grabación", _sharedWorld ? $"Cinta {_sharedWorld.Chapter + 1}/8 · {_sharedWorld.ChapterTitle} · {_sharedWorld.FootageLabel}" : "Reconstruid el mensaje de la familia.", ink);
+            if (!_sharedWorld) return;
+            var style = BodyStyle(ink);
+            float y = area.y + 80f;
+            Row("Filmar dentro de la casa con la camcorder encendida. El equipo comparte el metraje.", _sharedWorld.FootageComplete);
+            for (int i = 0; i < 3; i++)
+            {
+                bool read = (_sharedWorld.ReadPages & (1 << i)) != 0;
+                Row("Leer inscripción · " + _testimonyLocations[i] + (read ? $" · {ArchiveInscription.Symbols[i]}: {_sharedWorld.Testimony(i)}" : ""), read);
+            }
+            Row($"Galería · sintonizar canales y {(_sharedWorld.Reversed ? "rebobinar 3–1" : "reproducir 1–3")} ({_sharedWorld.Seals}/3)", _sharedWorld.Seals == 3);
+            if (_sharedWorld.RequiredEvidence > 0)
+                Row($"Documentar {_sharedWorld.RequiredEvidence} evidencias correspondientes al sospechoso", _marked.Count >= _sharedWorld.RequiredEvidence);
+            Row("Opcional · Telégrafo y caja de retorno. Instrucciones en Cartas.", _sharedWorld.Echo >= 4);
+            Row("Identificar al intruso y registrar el sospechoso", SelectedGhost != null);
+            Row($"Llevar tres ofrendas y encender las velas ({_sharedWorld.RitualLitCandles}/3)", _sharedWorld.RitualLitCandles == 3);
+            void Row(string text, bool done)
+            {
+                GUI.Label(new Rect(area.x + 12, y, area.width - 18, 36), (done ? "[x] " : "[ ] ") + text, style);
+                y += 38;
             }
         }
 
@@ -222,10 +292,64 @@ namespace UltimaCinta.Ghost
             foreach (var item in items)
             {
                 if (item == null) continue;
-                GUI.Label(new Rect(area.x + 18f, y, area.width - 36f, 32f), "• " + item.DisplayName, lineStyle);
+                DrawChecklistItem(new Rect(area.x + 18f, y, area.width - 36f, 32f), item, lineStyle);
                 y += 38f;
             }
         }
+
+        private void DrawEquipmentSection(Rect area, Color ink)
+        {
+            DrawSectionTitle(area, "Equipo recogido", "Los objetos tachados ya pasaron por tu inventario.", ink);
+            if (_checklistItems.Count == 0)
+            {
+                foreach (var pickup in FindObjectsByType<PickupInteractable>(FindObjectsInactive.Include))
+                    if (pickup.gameObject.scene == gameObject.scene && pickup.Item != null &&
+                        !_checklistItems.Contains(pickup.Item))
+                        _checklistItems.Add(pickup.Item);
+                _checklistItems.Sort((first, second) => string.Compare(FriendlyItemName(first), FriendlyItemName(second),
+                    System.StringComparison.CurrentCultureIgnoreCase));
+            }
+            if (_inventory != null)
+                foreach (var item in _inventory.CollectedItems)
+                    if (item != null && !_checklistItems.Contains(item)) _checklistItems.Add(item);
+
+            var viewport = new Rect(area.x + 14f, area.y + 73f, area.width - 28f, area.height - 75f);
+            var width = Mathf.Max(40f, viewport.width - 18f);
+            var body = new Rect(0f, 0f, width, _checklistItems.Count * 31f);
+            _equipmentScroll = GUI.BeginScrollView(viewport, _equipmentScroll, body);
+            var style = BodyStyle(ink);
+            for (var index = 0; index < _checklistItems.Count; index++)
+                DrawChecklistItem(new Rect(4f, index * 31f, width - 8f, 30f), _checklistItems[index], style);
+            GUI.EndScrollView();
+        }
+
+        private void DrawChecklistItem(Rect rect, InventoryItem item, GUIStyle style)
+        {
+            var collected = _inventory != null && _inventory.HasCollected(item);
+            var name = FriendlyItemName(item);
+            var label = new Rect(rect.x + 25f, rect.y, rect.width - 25f, rect.height);
+            GUI.Label(rect, collected ? "✓" : "○", style);
+            GUI.Label(label, name, style);
+            if (!collected) return;
+
+            var previousColor = GUI.color;
+            GUI.color = style.normal.textColor;
+            var width = Mathf.Min(label.width, style.CalcSize(new GUIContent(name)).x);
+            GUI.DrawTexture(new Rect(label.x, label.y + style.fontSize * 0.63f, width, 2f), Texture2D.whiteTexture);
+            GUI.color = previousColor;
+        }
+
+        private static string FriendlyItemName(InventoryItem item) => item.DisplayName switch
+        {
+            "KEY_UPPER" => "Llave del primer piso",
+            "KEY_BASEMENT" => "Llave del sótano",
+            "FUSE" => "Fusible",
+            "medidoremf" => "Medidor EMF",
+            "termometro" => "Termómetro",
+            "librodeescritura" => "Libro de escritura",
+            "bateria" => "Batería",
+            _ => item.DisplayName
+        };
 
         private void DrawNotesSection(Rect area, Color ink)
         {
@@ -312,6 +436,7 @@ namespace UltimaCinta.Ghost
             _open = open;
             if (open)
             {
+                _section = JournalSection.Tareas;
                 _movementWasEnabled = _movement != null && _movement.enabled;
                 _lookWasEnabled = _look != null && _look.enabled;
                 _interactionWasEnabled = _interaction != null && _interaction.enabled;

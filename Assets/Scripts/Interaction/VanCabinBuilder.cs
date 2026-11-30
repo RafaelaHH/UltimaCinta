@@ -19,7 +19,6 @@ namespace UltimaCinta.Interaction
             var halfWidth = van.Config.Atmosphere.CabinWidth * 0.5f;
             var floorY = bounds.min.y + BoundsExpansion * 0.5f + WallThickness * 0.5f;
             var height = van.Config.Atmosphere.CabinHeight;
-            halfLength = van.Config.Atmosphere.CabinLength * 0.5f;
             var interior = new GameObject("Interior físico de camioneta");
             interior.transform.SetPositionAndRotation(bounds.center,
                 lengthRunsAlongZ ? Quaternion.Euler(0f, 90f, 0f) : Quaternion.identity);
@@ -52,16 +51,16 @@ namespace UltimaCinta.Interaction
                 new Vector3(EntranceRampLength, 0.12f, openingHalfWidth * 2f), CabinColor(0.20f, 0.21f, 0.20f), true,
                 -Mathf.Atan2(EntranceRise, EntranceRampLength) * Mathf.Rad2Deg);
 
-            var shelfZOffset = halfWidth - 0.18f;
-            var lowerShelfY = floorLocalY + 0.72f;
-            var upperShelfY = floorLocalY + 1.26f;
-            var shelfSize = new Vector3(halfLength * 1.35f, ShelfThickness, 0.32f);
-            CreatePart(interior.transform, "Estante equipo inferior izquierdo", new Vector3(center.x - 0.1f, lowerShelfY, minZ + 0.18f), shelfSize, CabinColor(0.29f, 0.20f, 0.13f), true);
-            CreatePart(interior.transform, "Estante equipo superior izquierdo", new Vector3(center.x - 0.1f, upperShelfY, minZ + 0.18f), shelfSize, CabinColor(0.29f, 0.20f, 0.13f), true);
-            CreatePart(interior.transform, "Estante equipo inferior derecho", new Vector3(center.x - 0.1f, lowerShelfY, maxZ - 0.18f), shelfSize, CabinColor(0.29f, 0.20f, 0.13f), true);
-            CreatePart(interior.transform, "Estante equipo superior derecho", new Vector3(center.x - 0.1f, upperShelfY, maxZ - 0.18f), shelfSize, CabinColor(0.29f, 0.20f, 0.13f), true);
-            CreatePart(interior.transform, "Banco de trabajo", new Vector3(center.x - halfLength * 0.15f, floorLocalY + 0.78f, maxZ - 0.24f),
-                new Vector3(halfLength * 0.9f, 0.12f, 0.42f), CabinColor(0.34f, 0.24f, 0.16f), true);
+            var shelfZOffset = halfWidth - 0.24f;
+            var shelfLevels = van.UsesSharedStock ? new[] { 0.58f, 1.04f, 1.51f } : new[] { 0.72f, 1.26f };
+            var shelfLength = halfLength * 1.35f;
+            var shelfMaterial = CabinColor(0.18f, 0.23f, 0.25f);
+            foreach (var side in new[] { -1f, 1f })
+            {
+                foreach (var level in shelfLevels)
+                    CreatePart(interior.transform, "Bandeja · equipo", new Vector3(0f, floorLocalY + level, side * shelfZOffset),
+                        new Vector3(shelfLength, ShelfThickness, 0.42f), shelfMaterial, true);
+            }
             CreatePart(interior.transform, "Lámpara de cabina", new Vector3(center.x, floorLocalY + height - 0.16f, center.z),
                 new Vector3(0.42f, 0.08f, 0.18f), CabinColor(0.70f, 0.64f, 0.47f), false);
 
@@ -82,7 +81,9 @@ namespace UltimaCinta.Interaction
             exitTrigger.size = new Vector3(0.8f, 1.8f, ExitOpeningWidth);
             exit.AddComponent<VanExitInteractable>().SetVan(van);
 
-            PlaceSupplies(supplies, interior.transform, center, lowerShelfY, upperShelfY, minX, maxX, shelfZOffset);
+            PlaceSupplies(supplies, interior.transform, floorLocalY, shelfLevels, shelfLength, shelfZOffset);
+            if (van.UsesSharedStock)
+                VanCabinDetails.Build(interior.transform, van, floorLocalY, halfLength, halfWidth, height, openingHalfWidth);
             VanMonitor.Create(interior.transform, new Vector3(minX + 0.18f, floorLocalY + 1.65f, 0f), van);
             CreatePart(interior.transform, "Cabina motor", new Vector3(minX - 0.8f, floorLocalY + 0.75f, 0f),
                 new Vector3(1.5f, 1.5f, halfWidth * 1.8f), CabinColor(0.14f, 0.18f, 0.20f), true);
@@ -124,43 +125,59 @@ namespace UltimaCinta.Interaction
             var lengthRunsAlongZ = bounds.extents.z > bounds.extents.x;
             var floorLocalY = bounds.min.y + BoundsExpansion * 0.5f + WallThickness * 0.5f - bounds.center.y;
             var rotation = lengthRunsAlongZ ? Quaternion.Euler(0f, 90f, 0f) : Quaternion.identity;
-            var lateralOffset = occupantIndex % 2 == 0 ? -0.72f : 0.72f;
+            var lateralOffset = occupantIndex % 2 == 0 ? -0.45f : 0.45f;
             var rowOffset = occupantIndex / 2 == 0 ? -1.1f : 1.1f;
             return bounds.center + rotation * new Vector3(rowOffset, floorLocalY + WallThickness * 0.5f + 0.05f, lateralOffset);
         }
 
-        private static void PlaceSupplies(List<PickupInteractable> supplies, Transform interior, Vector3 center, float lowerShelfY,
-            float upperShelfY, float minX, float maxX, float shelfZOffset)
+        public static bool ContainsInvestigator(VanSupplyInteractable van, BoxCollider trigger, Transform interior, Vector3 position)
         {
-            var shelfWidth = (maxX - minX) * 0.675f;
-            var shelfHalfWidth = shelfWidth * 0.5f;
-            var bayWidth = shelfWidth / 5f;
+            var local = interior.InverseTransformPoint(position);
+            var bounds = trigger.bounds;
+            var floorLocalY = bounds.min.y + BoundsExpansion * 0.5f + WallThickness * 0.5f - bounds.center.y;
+            var atmosphere = van.Config.Atmosphere;
+            return Mathf.Abs(local.x) <= atmosphere.CabinLength * 0.5f &&
+                Mathf.Abs(local.z) <= atmosphere.CabinWidth * 0.5f &&
+                local.y >= floorLocalY && local.y <= floorLocalY + atmosphere.CabinHeight;
+        }
+
+        private static void PlaceSupplies(List<PickupInteractable> supplies, Transform interior, float floorY,
+            float[] shelfLevels, float shelfLength, float shelfOffset)
+        {
+            var perShelf = Mathf.Max(5, Mathf.CeilToInt(supplies.Count / (2f * shelfLevels.Length)));
+            var bayWidth = shelfLength / perShelf;
+            var pillsIndex = supplies.FindIndex(pickup => pickup != null &&
+                pickup.Item != null && pickup.Item.Kind == UltimaCinta.Data.InventoryItemKind.SanityPills);
+            var middleShelfBay = perShelf * 2 + 2;
+            if (pillsIndex >= 0 && middleShelfBay < supplies.Count)
+                (supplies[pillsIndex], supplies[middleShelfBay]) = (supplies[middleShelfBay], supplies[pillsIndex]);
             for (var index = 0; index < supplies.Count; index++)
             {
                 var pickup = supplies[index];
                 if (pickup == null) continue;
                 var side = index % 2 == 0 ? -1f : 1f;
-                var row = index / 2;
-                var column = row % 5;
-                var level = row / 5;
+                var shelfIndex = index / 2;
+                var column = shelfIndex % perShelf;
+                var level = Mathf.Min(shelfLevels.Length - 1, shelfIndex / perShelf);
                 pickup.transform.rotation = interior.rotation;
-                if (!TryGetRendererBounds(pickup.transform, out var itemBounds)) continue;
-                var fitWidth = Mathf.Max(0.01f, bayWidth - 0.08f);
-                var fitDepth = ShelfThickness * 4f - 0.08f;
-                var fitScale = Mathf.Min(1f,
-                    Mathf.Min(fitWidth / Mathf.Max(itemBounds.size.x, 0.01f), fitDepth / Mathf.Max(itemBounds.size.z, 0.01f)));
-                if (fitScale < 1f)
-                {
-                    pickup.transform.localScale *= fitScale;
-                    TryGetRendererBounds(pickup.transform, out itemBounds);
-                }
+                if (!TryGetRendererBounds(pickup.transform, out var bounds)) continue;
+                var size = Vector3.Max(bounds.size, Vector3.one * 0.01f);
+                var fit = Mathf.Min(1f, Mathf.Min(bayWidth - 0.06f, 0.34f) / Mathf.Max(size.x, size.z, size.y));
+                pickup.transform.localScale *= fit;
+                TryGetRendererBounds(pickup.transform, out bounds);
+                var x = -shelfLength * 0.5f + bayWidth * (column + 0.5f);
+                var center = interior.TransformPoint(new Vector3(x, floorY + shelfLevels[level] +
+                    ShelfThickness * 0.5f + bounds.extents.y + 0.01f, side * shelfOffset));
+                pickup.transform.position += center - bounds.center;
 
-                var x = center.x - shelfHalfWidth + bayWidth * (column + 0.5f);
-                var shelfY = level == 0 ? lowerShelfY : upperShelfY;
-                var z = center.z + side * shelfZOffset;
-                var worldCenter = interior.TransformPoint(new Vector3(x, shelfY + ShelfThickness * 0.5f + itemBounds.extents.y + 0.01f, z));
-                pickup.transform.position = worldCenter - (itemBounds.center - pickup.transform.position);
-                foreach (var collider in pickup.GetComponentsInChildren<Collider>(true)) collider.enabled = false;
+                if (pickup.TryGetComponent<BoxCollider>(out var box))
+                {
+                    box.center = pickup.transform.InverseTransformPoint(center);
+                    var localSize = pickup.transform.InverseTransformVector(bounds.size);
+                    box.size = Vector3.Max(new Vector3(Mathf.Abs(localSize.x), Mathf.Abs(localSize.y), Mathf.Abs(localSize.z)),
+                        pickup.transform.InverseTransformVector(Vector3.up * 0.16f).y * Vector3.one);
+                    box.isTrigger = true;
+                }
             }
         }
 
@@ -177,7 +194,7 @@ namespace UltimaCinta.Interaction
             return found;
         }
 
-        private static void CreatePart(Transform parent, string name, Vector3 position, Vector3 size, Material material, bool solid,
+        internal static void CreatePart(Transform parent, string name, Vector3 position, Vector3 size, Material material, bool solid,
             float localRotationZ = 0f)
         {
             var part = GameObject.CreatePrimitive(PrimitiveType.Cube);
@@ -190,7 +207,7 @@ namespace UltimaCinta.Interaction
             if (!solid) Object.Destroy(part.GetComponent<Collider>());
         }
 
-        private static Material CabinColor(float red, float green, float blue)
+        internal static Material CabinColor(float red, float green, float blue)
         {
             var shader = Shader.Find("Universal Render Pipeline/Lit") ?? Shader.Find("Standard");
             return new Material(shader) { color = new Color(red, green, blue) };

@@ -12,6 +12,7 @@ namespace UltimaCinta.Data
         [SerializeField] private GhostWorldController ghostWorld;
         [SerializeField] private GhostJournal journal;
         [SerializeField] private NightClock nightClock;
+        [SerializeField] private bool useVanStock;
         [SerializeField] private Transform[] ritualItemPoints;
         [SerializeField] private Transform ritualCircle;
         [SerializeField] private Transform[] candlePoints;
@@ -21,58 +22,56 @@ namespace UltimaCinta.Data
         private int _wave;
         private float _waveTimer;
         private bool _ritualActive;
+        private GhostType _ritualSelection;
+        private GhostType ChosenGhost => ghostWorld?.SelectedGhost ?? journal?.SelectedGhost;
+        public string CirclePrompt => _ritualComplete ? "Ritual terminado" : _ritualActive ? $"Oleada {_wave + 1}/3" :
+            _placedItems < 3 ? "E — colocar ofrenda" : _litCandles < 3 ? "E — encender vela" :
+            ChosenGhost == null ? "J — selecciona el fantasma para iniciar" : "Invocando al fantasma";
         private bool _ritualFailed;
         private bool _ritualComplete;
         private bool _isNetworkSession;
         private bool _networkRequestPending;
-        private int _lastNetworkPlacedItems;
-        private int _lastNetworkLitCandles;
+        private PlayerInventory _claimInventory;
+        private InventoryItem _pendingOffering;
+        private int _requestedSlot;
+        private float _retryAt;
+
         private int _visualPlacedItems;
         private float _deathCheckTimer;
         private SanityController[] _players = System.Array.Empty<SanityController>();
         private string _status = "Encuentra los tres objetos rituales y llevalos al sotano.";
         public GhostType PreparedType => _preparedType;
+        public bool IsActive => _ritualActive;
         public int PlacedItems => _placedItems;
         public int LitCandles => _litCandles;
         public void Configure(GameConfig config, GhostWorldController world, GhostJournal selectedJournal, NightClock clock,
             Transform[] itemPoints, Transform circle, Transform[] candles)
         {
-            if (nightClock != null) nightClock.ActChanged -= OnActChanged;
             gameConfig = config; ghostWorld = world; journal = selectedJournal; nightClock = clock;
             ritualItemPoints = itemPoints; ritualCircle = circle; candlePoints = candles;
-            if (nightClock != null) nightClock.ActChanged += OnActChanged;
-        }
-        private void OnEnable()
-        {
-            if (nightClock != null) nightClock.ActChanged += OnActChanged;
-        }
-        private void OnDisable()
-        {
-            if (nightClock != null) nightClock.ActChanged -= OnActChanged;
-        }
-        private void OnActChanged(NightAct act)
-        {
-            if (act == NightAct.Ritual && _placedItems == 3 && _litCandles == 3 && !_ritualActive && !_ritualComplete)
-                StartRitual();
+            if (ghostWorld != null) ghostWorld.SetRitualCircle(ritualCircle);
         }
         private void Awake()
         {
+            if (ghostWorld != null) ghostWorld.SetRitualCircle(ritualCircle);
             if (journal == null) journal = FindFirstObjectByType<GhostJournal>();
             _players = FindObjectsByType<SanityController>(FindObjectsSortMode.None);
         }
         private void Update()
         {
+            var networkReady = ghostWorld != null && ghostWorld.IsNetworkSession;
+            if (_isNetworkSession && !networkReady) return;
+
             PrepareItemsWhenGhostChosen();
-            if (ghostWorld != null && ghostWorld.IsNetworkSession)
+            if (networkReady)
             {
                 _isNetworkSession = true;
                 SyncNetworkRitual();
                 return;
             }
-            if (!_ritualActive && !_ritualComplete && _placedItems == 3 && _litCandles == 3 &&
-                nightClock != null && nightClock.Act == NightAct.Ritual)
+            if (!_ritualActive && !_ritualComplete && _placedItems == 3 && _litCandles == 3)
                 StartRitual();
-            if (_ritualActive) UpdateWaves();
+            if (_ritualActive && (nightClock == null || !nightClock.HasEnded)) UpdateWaves();
             if (nightClock == null) return;
             _deathCheckTimer -= Time.deltaTime;
             if (_deathCheckTimer <= 0f)
@@ -88,6 +87,7 @@ namespace UltimaCinta.Data
             var type = ghostWorld == null ? null : ghostWorld.CurrentType;
             if (type == null || type == _preparedType || type.RitualItems == null || type.RitualItems.Count != 3) return;
             _preparedType = type;
+            if (useVanStock) return;
             if (ritualItemPoints == null || ritualItemPoints.Length < 3)
             {
                 Debug.LogError("RitualController necesita al menos tres puntos POI_ObjetoRitual.", this);
@@ -118,8 +118,21 @@ namespace UltimaCinta.Data
         }
         public bool TryPlace(GameObject interactor)
         {
-            if (_preparedType == null || interactor == null) return false;
+            if (_preparedType == null || interactor == null || (nightClock != null && nightClock.HasEnded)) return false;
+            if (interactor.TryGetComponent<SanityController>(out var sanity) && sanity.IsDead) return false;
             var inventory = interactor.GetComponent<PlayerInventory>();
+            if (Application.isPlaying && ghostWorld && ghostWorld.Seals < 3 &&
+                gameObject.scene.name == "Mansion_Generated")
+            {
+                inventory?.ShowMessage("Abre los tres sellos del archivo antes del ritual. Consulta el diario.");
+                return false;
+            }
+            if (Application.isPlaying && ghostWorld && gameObject.scene.name == "Mansion_Generated" &&
+                ghostWorld.ConfirmedEvidence < ghostWorld.RequiredEvidence)
+            {
+                inventory?.ShowMessage($"Esta cinta necesita {ghostWorld.RequiredEvidence} evidencias válidas en el diario.");
+                return false;
+            }
             if (inventory == null) return false;
             var placedCount = _isNetworkSession ? ghostWorld.RitualPlacedItems : _placedItems;
             var candleCount = _isNetworkSession ? ghostWorld.RitualLitCandles : _litCandles;
@@ -134,7 +147,11 @@ namespace UltimaCinta.Data
                 }
                 if (_isNetworkSession)
                 {
-                    ghostWorld.RequestRitualItemPlacement();
+                    _claimInventory = inventory;
+                    _pendingOffering = required;
+                    _requestedSlot = placedCount;
+                    _retryAt = Time.unscaledTime + gameConfig.GhostTargetRefreshSeconds;
+                    ghostWorld.RequestRitualItemPlacement(placedCount);
                     _networkRequestPending = true;
                 }
                 else
@@ -150,7 +167,9 @@ namespace UltimaCinta.Data
             {
                 if (_isNetworkSession)
                 {
-                    ghostWorld.RequestRitualCandleLighting();
+                    _requestedSlot = candleCount;
+                    _retryAt = Time.unscaledTime + gameConfig.GhostTargetRefreshSeconds;
+                    ghostWorld.RequestRitualCandleLighting(candleCount);
                     _networkRequestPending = true;
                 }
                 else
@@ -160,7 +179,7 @@ namespace UltimaCinta.Data
                 }
                 _status = $"Velas encendidas: {candleCount + 1}/3";
                 inventory.ShowMessage(_status);
-                if (_litCandles == 3) StartRitual();
+                if (!_isNetworkSession && _litCandles == 3) StartRitual();
                 return true;
             }
             return false;
@@ -204,15 +223,35 @@ namespace UltimaCinta.Data
         {
             var placed = ghostWorld.RitualPlacedItems;
             var candles = ghostWorld.RitualLitCandles;
-            if (placed > _lastNetworkPlacedItems || candles > _lastNetworkLitCandles) _networkRequestPending = false;
+            if (_networkRequestPending)
+            {
+                bool confirmed = (_pendingOffering ? placed : candles) > _requestedSlot;
+                if (confirmed)
+                {
+                    if (_pendingOffering && !ghostWorld.PlacedByLocalPlayer(_requestedSlot) && _claimInventory)
+                    {
+                        var sanity = _claimInventory.GetComponent<SanityController>();
+                        if ((sanity && sanity.IsDead) || !_claimInventory.TryAdd(_pendingOffering))
+                            if (!DroppedItemSpawner.Spawn(_pendingOffering, _claimInventory.transform)) return;
+                    }
+                    _pendingOffering = null;
+                    _claimInventory = null;
+                    _networkRequestPending = false;
+                }
+                else if (Time.unscaledTime >= _retryAt)
+                {
+                    _retryAt = Time.unscaledTime + gameConfig.GhostTargetRefreshSeconds;
+                    if (_pendingOffering) ghostWorld.RequestRitualItemPlacement(_requestedSlot);
+                    else ghostWorld.RequestRitualCandleLighting(_requestedSlot);
+                }
+            }
             while (_visualPlacedItems < placed)
             {
                 CreateOffering(_visualPlacedItems);
                 _visualPlacedItems++;
             }
             for (var index = 0; index < 3; index++) SetCandleLit(index, index < candles);
-            _lastNetworkPlacedItems = placed;
-            _lastNetworkLitCandles = candles;
+
             _placedItems = placed;
             _litCandles = candles;
             _wave = ghostWorld.RitualWave;
@@ -222,23 +261,33 @@ namespace UltimaCinta.Data
             if (ghostWorld.RitualVictory) _status = "EL FANTASMA FUE EXPULSADO - VICTORIA";
             else if (_ritualFailed) _status = "RITUAL FALLIDO - EL FANTASMA SE HA ENFURECIDO";
             else if (_ritualActive) _status = $"OLEADA {_wave + 1}/3 - Resiste dentro del circulo.";
-            else if (_placedItems == 3 && _litCandles == 3) _status = "El circulo esta listo; espera al acto del ritual.";
+            else if (_placedItems == 3 && _litCandles == 3) _status = ReadyStatus();
             else if (_litCandles > 0) _status = $"Velas encendidas: {_litCandles}/3";
             else _status = $"Objetos colocados: {_placedItems}/3";
         }
+        private string ReadyStatus() => ChosenGhost == null
+            ? "Círculo listo. Pulsa J y selecciona un fantasma para iniciar."
+            : "Círculo listo. Invocando al fantasma en el sótano…";
+
         private void StartRitual()
         {
-            if (nightClock == null || nightClock.Act != NightAct.Ritual)
+            if (nightClock == null || nightClock.HasEnded || gameConfig == null) return;
+            var selection = ChosenGhost;
+            if (selection == null)
             {
-                _status = "El circulo esta listo; espera al acto del ritual.";
+                _status = ReadyStatus();
                 return;
             }
-            ghostWorld?.ActivateForRitual();
-            if (ghostWorld == null || ghostWorld.Agent == null || gameConfig == null) return;
+            if (ghostWorld == null || !ghostWorld.TrySummonAtRitualCircle())
+            {
+                _status = "La invocación está esperando un punto libre en la sala.";
+                return;
+            }
+            _ritualSelection = selection;
             _ritualActive = true;
             _wave = 0;
             _waveTimer = 0f;
-            _status = "OLEADA 1/3 - Resiste dentro del circulo.";
+            _status = "OLEADA 1/3 — El fantasma está en la sala.";
             StartWave();
         }
         private void UpdateWaves()
@@ -251,7 +300,7 @@ namespace UltimaCinta.Data
             {
                 _ritualActive = false;
                 _ritualComplete = true;
-                if (journal != null && journal.SelectedGhost == _preparedType)
+                if (_ritualSelection == _preparedType)
                 {
                     _status = "EL FANTASMA FUE EXPULSADO - VICTORIA";
                     nightClock.FinishVictory();
@@ -277,10 +326,10 @@ namespace UltimaCinta.Data
         }
         private void OnGUI()
         {
-            if (nightClock == null || nightClock.Act != NightAct.Ritual) return;
+            if (_placedItems == 0 && _litCandles == 0) return;
             GUI.color = Color.white;
-            GUI.Label(new Rect(24f, 56f, 620f, 28f), _status);
-            if (_ritualFailed) GUI.Label(new Rect(24f, 84f, 620f, 24f), "Escapa o sobrevive hasta el amanecer.");
+            GUI.Label(new Rect(24f, 214f, 720f, 28f), _status);
+            if (_ritualFailed) GUI.Label(new Rect(24f, 242f, 620f, 24f), "Escapa o sobrevive hasta el amanecer.");
         }
     }
 }

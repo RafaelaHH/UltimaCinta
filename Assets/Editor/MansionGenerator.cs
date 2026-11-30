@@ -1007,6 +1007,47 @@ namespace UltimaCinta.Editor
             }
             BuildSlab(footprint, terrainOpenings, MansionGeneratorConstants.ExteriorGroundY - MansionGeneratorConstants.FloorBuildUp,
                 MansionGeneratorConstants.FloorBuildUp, porchRoot, materials.Ground, "ExteriorGround");
+            EnsureCourtyardWall(porchRoot, materials.Wall);
+        }
+
+        private static void EnsureCourtyardWall(Transform exterior, Material material)
+        {
+            const string wallName = "Muro del patio";
+            Bounds ground = default;
+            bool found = false;
+            foreach (var slab in exterior.GetComponentsInChildren<BoxCollider>())
+            {
+                if (slab.name != "ExteriorGround") continue;
+                if (found) ground.Encapsulate(slab.bounds);
+                else ground = slab.bounds;
+                found = true;
+            }
+            if (!found || !material) throw new InvalidOperationException("Falta el suelo o el material del patio.");
+            const float height = 2.7f, thickness = .32f;
+            var position = new Vector3(ground.center.x, ground.max.y + height / 2, ground.min.z + thickness / 2);
+            var size = new Vector3(ground.size.x, height, thickness);
+            var wall = exterior.Find(wallName);
+            if (!wall) wall = CreateBox(wallName, position, size, exterior, material).transform;
+            wall.position = position;
+            wall.localScale = size;
+            Physics.SyncTransforms();
+            var bounds = wall.GetComponent<BoxCollider>().bounds;
+            if (!Mathf.Approximately(bounds.size.x, ground.size.x) || !Mathf.Approximately(bounds.min.z, ground.min.z))
+                throw new InvalidOperationException("El muro no coincide con el borde exterior.");
+            Debug.Log($"[Patio] Muro con colisión de {bounds.size.x:F1} m en z={bounds.center.z:F1}.");
+        }
+
+        [MenuItem("Tools/UltimaCinta/Aplicar muro del patio")]
+        public static void ApplyCourtyardWall()
+        {
+            var scene = EditorSceneManager.OpenScene(MansionGeneratorConstants.ScenePath);
+            var exterior = GameObject.Find("Exterior_Porche");
+            if (!exterior) throw new InvalidOperationException("Falta el porche en la mansión.");
+            var material = AssetDatabase.LoadAssetAtPath<Material>(MansionGeneratorConstants.MaterialsFolder + "/Mansion_Wall.mat");
+            EnsureCourtyardWall(exterior.transform, material);
+            EditorSceneManager.MarkSceneDirty(scene);
+            if (!EditorSceneManager.SaveScene(scene)) throw new IOException("No se pudo guardar el muro del patio.");
+            MansionNavMeshBaker.BakeMansionNavMesh();
         }
 
         private static void BuildStairs(List<MansionLayoutStair> stairs, List<MansionLayoutSpace> spaces,
@@ -1037,10 +1078,7 @@ namespace UltimaCinta.Editor
                     alongZ ? new Vector3(MansionGeneratorConstants.StairWidth, MansionGeneratorConstants.StairRampThickness, run) :
                         new Vector3(run, MansionGeneratorConstants.StairRampThickness, MansionGeneratorConstants.StairWidth),
                     stairRoot, materials.Step);
-                var slopeAngle = Mathf.Atan2(upperY - lowerY, run) * Mathf.Rad2Deg;
-                ramp.transform.rotation = alongZ
-                    ? Quaternion.Euler(risesPositive ? -slopeAngle : slopeAngle, 0f, 0f)
-                    : Quaternion.Euler(0f, 0f, risesPositive ? slopeAngle : -slopeAngle);
+                FitInteriorStairRamp(ramp.transform, stair);
 
                 for (var index = 0; index < MansionGeneratorConstants.StairTreadCount; index++)
                 {
@@ -1067,6 +1105,27 @@ namespace UltimaCinta.Editor
                 }
                 BuildStairSideRails(stair.Opening, alongZ, risesPositive, lowerY, upperY, stairRoot, materials.Railing);
             }
+        }
+
+        internal static void FitInteriorStairRamp(Transform ramp, MansionLayoutStair stair)
+        {
+            var lower = FloorY(stair.LevelA);
+            var upper = FloorY(stair.LevelB);
+            var opening = stair.Opening;
+            var alongZ = opening.height >= opening.width;
+            var risesPositive = stair.Direction.IndexOf("sur", StringComparison.OrdinalIgnoreCase) < 0 &&
+                                stair.Direction.IndexOf("oeste", StringComparison.OrdinalIgnoreCase) < 0;
+            var run = alongZ ? opening.height : opening.width;
+            var length = new Vector2(run, upper - lower).magnitude + 0.05f;
+            var angle = Mathf.Atan2(upper - lower, run) * Mathf.Rad2Deg;
+            var thickness = MansionGeneratorConstants.StairRampThickness;
+            var width = stair.Width;
+            ramp.rotation = alongZ
+                ? Quaternion.Euler(risesPositive ? -angle : angle, 0f, 0f)
+                : Quaternion.Euler(0f, 0f, risesPositive ? angle : -angle);
+            ramp.localScale = alongZ ? new Vector3(width, thickness, length) : new Vector3(length, thickness, width);
+            ramp.position = new Vector3(opening.center.x, (lower + upper) * 0.5f, opening.center.y) -
+                            ramp.up * (thickness * 0.5f);
         }
 
         private static void BuildStairSideRails(Rect opening, bool alongZ, bool risesPositive, float lowerY, float upperY,

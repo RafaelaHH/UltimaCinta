@@ -1,0 +1,31 @@
+ÚLTIMA CINTA · Recursos del Archivo
+
+Todos los recursos externos incorporados en esta versión son gratuitos y se distribuyen bajo Creative Commons Zero (CC0 1.0). https://creativecommons.org/publicdomain/zero/1.0/
+
+Bestiario · Mallas, esqueletos y catorce acciones por figura creados en Blender para Última Cinta. La mano espectral, las once ofrendas, los selectores del archivo y el armonio también son modelos originales.
+
+Ediciones anteriores · Kay Lousberg, KayKit Character Pack Skeletons 1.0. Minion, Rogue, Warrior y Mage se utilizaron en la edición Archivo.
+https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Skeletons-1.0
+
+Kay Lousberg · KayKit Dungeon Remastered. Pilar decorado y antorcha de pared.
+https://github.com/KayKit-Game-Assets/KayKit-Dungeon-Remastered-1.0
+
+qubodup · Hey Whisper. Voz utilizada en los avisos de cordura.
+https://freesound.org/people/qubodup/sounds/849127/
+
+Ruhinre · Whispers in the Fog. Fragmento musical de los insertos de cinta.
+https://opengameart.org/content/whispers-in-the-fog
+
+Ogrebane · Ghost. Acento de la aparición.
+https://opengameart.org/content/ghost
+
+Julie Damsgaard / Spring Spring · Various Sound Effects, fall.wav. Impacto de objetos.
+https://opengameart.org/content/various-sound-effects-0
+
+GboxMikeFozzy · Footsteps (CC0). Tres pisadas grabadas en un paso subterráneo, recortadas y convertidas a mono.
+https://opengameart.org/content/footsteps-0
+
+Independent.nu, publicado por qubodup · Heartbeat (single sound), CC0. Doble latido recortado y convertido a mono.
+https://opengameart.org/content/heartbeat-single-sound
+
+Sollozo · Woman Crying.wav, purplereptar (CC0). https://freesound.org/people/purplereptar/sounds/449439/
