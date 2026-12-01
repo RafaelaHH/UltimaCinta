@@ -6,7 +6,7 @@ using UltimaCinta.Interaction;
 namespace UltimaCinta.Player
 {
     [DisallowMultipleComponent]
-    public sealed class NetworkPlayerAvatar : NetworkBehaviour
+    public sealed partial class NetworkPlayerAvatar : NetworkBehaviour
     {
         [SerializeField] private GameObject remoteBody;
         [SerializeField] private Light remoteFlashlight;
@@ -53,7 +53,8 @@ namespace UltimaCinta.Player
         public Transform ViewPivot => viewPivot;
         private static readonly int[] RemoteAnimation = {
             Animator.StringToHash("Base Layer.Idle"), Animator.StringToHash("Base Layer.Walk"),
-            Animator.StringToHash("Base Layer.Run"), Animator.StringToHash("Base Layer.Crouch")
+            Animator.StringToHash("Base Layer.Run"), Animator.StringToHash("Base Layer.Crouch"),
+            Animator.StringToHash("Base Layer.Filmar"), Animator.StringToHash("Base Layer.Attack")
         };
         private Animator _remoteAnimator;
         private int _remotePose = -1;
@@ -62,7 +63,7 @@ namespace UltimaCinta.Player
             ActivePlayers.Add(this);
             if (remoteBody != null) remoteBody.SetActive(false);
         }
-        private void OnDestroy() => ActivePlayers.Remove(this);
+        private void OnDestroy() { ReleaseVoice(); ActivePlayers.Remove(this); }
         public void SetHidden(bool hidden) { if (_networkStarted && HasStateAuthority) NetworkHidden = hidden; }
         private VanSupplyInteractable _van;
         private FirstPersonMovementController _movement;
@@ -142,15 +143,26 @@ namespace UltimaCinta.Player
             ApplyRemoteVisuals();
         }
 
+        private UltimaCinta.Ghost.GhostWorldController investigation;
         private void Update()
         {
+            UpdateVoice();
             if (!IsLocalPlayer) return;
+            if (!investigation) investigation = FindAnyObjectByType<UltimaCinta.Ghost.GhostWorldController>();
+            if (investigation && investigation.LocalHunter && !IsDead && Cursor.lockState == CursorLockMode.Locked &&
+                UnityEngine.InputSystem.Mouse.current?.leftButton.wasPressedThisFrame == true)
+                investigation.TryStrike();
             if (UnityEngine.InputSystem.Keyboard.current != null && UnityEngine.InputSystem.Keyboard.current.f3Key.wasPressedThisFrame)
                 _showDiagnostics = !_showDiagnostics;
         }
 
         private void OnGUI()
         {
+            if (IsLocalPlayer && !IsDead && Cursor.lockState == CursorLockMode.Locked)
+                GUI.Box(new Rect(12f, 12f, 220f, 30f), voiceStatus ?? "V · Mantener para hablar");
+            if (IsLocalPlayer && investigation && investigation.Possessed && !IsDead)
+                GUI.Box(new Rect(12, 48, Mathf.Min(430,Screen.width-24), 30), investigation.LocalHunter ?
+                    "POSEÍDO · Clic izquierdo para atacar dentro de la casa" : "Abre los tres sellos y vuelve a la camioneta");
             if (!_showDiagnostics || !_networkStarted || !Object.HasStateAuthority) return;
             var movement = GetComponent<FirstPersonMovementController>();
             var look = GetComponent<FirstPersonLookController>();
@@ -164,7 +176,28 @@ namespace UltimaCinta.Player
 
         public override void Despawned(NetworkRunner runner, bool hasState)
         {
+            ReleaseVoice();
             _networkStarted = false;
+        }
+
+        private bool hunterInside;
+        private Vector3 lastIndoorPoint;
+        private void KeepPossessionInside()
+        {
+            if (!investigation || !investigation.LocalHunter) { hunterInside=false; return; }
+            if (investigation.IndoorMap.Contains(transform.position))
+            {
+                hunterInside=true; lastIndoorPoint=transform.position; return;
+            }
+            if (!hunterInside && (!investigation.FavoriteRoom ||
+                !investigation.IndoorMap.TrySampleNearRoomMarker(investigation.FavoriteRoom.transform.position,out lastIndoorPoint))) return;
+            var capsule=GetComponent<CharacterController>();
+            capsule.enabled=false;
+            transform.position=lastIndoorPoint+Vector3.up*.02f;
+            GetComponent<NetworkTransform>().Teleport(transform.position,transform.rotation);
+            Physics.SyncTransforms();
+            capsule.enabled=true;
+            hunterInside=true;
         }
 
         public override void FixedUpdateNetwork()
@@ -172,6 +205,7 @@ namespace UltimaCinta.Player
             if (!IsLocalPlayer || NetworkDead) return;
             _look?.ApplyNetworkYaw();
             NetworkMovementState = _movement != null ? _movement.Simulate(Runner.DeltaTime) : (byte)0;
+            KeepPossessionInside();
             NetworkInsideVan = _van != null && _van.ContainsInvestigator(transform.position);
             NetworkFlashlightOn = flashlightController != null && flashlightController.IsOn;
             NetworkCameraPowered = cameraResources != null && cameraResources.IsPowered;
@@ -281,6 +315,9 @@ namespace UltimaCinta.Player
             remoteBody.SetActive(!NetworkHidden);
             if (NetworkHidden) { _remotePose = -1; return; }
             var pose = Mathf.Min((int)MovementState, RemoteAnimation.Length - 1);
+            if (!investigation) investigation = FindAnyObjectByType<UltimaCinta.Ghost.GhostWorldController>();
+            if (investigation && investigation.IsStriking(Object.StateAuthority)) pose = 5;
+            else if (pose == 0 && CameraPowered) pose = 4;
             if (_remoteAnimator == null || pose == _remotePose) return;
             _remoteAnimator.CrossFadeInFixedTime(RemoteAnimation[pose], 0.12f, 0);
             _remotePose = pose;

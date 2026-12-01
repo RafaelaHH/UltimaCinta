@@ -50,6 +50,7 @@ namespace UltimaCinta.Ghost
             foreach (var player in NetworkPlayerAvatar.ActivePlayers)
             {
                 if (!player || !player.IsNetworkStarted || player.ActiveRunner != Runner || player.Object.NetworkTypeId.IsSceneObject || player.IsDead) continue;
+                if (IsHunter(player.Object.StateAuthority)) continue;
                 living++;
                 present |= player.Object.StateAuthority == actor;
             }
@@ -71,6 +72,8 @@ namespace UltimaCinta.Ghost
                 "Vaciaron el cuarto. Desde el pasillo todavía se oye crujir la madera.",
                 "Me acerqué al llanto con una vela. Se cubrió la cara con las dos manos." }
         };
+
+        public static string Dossier(GhostType ghost) => Letters[(int)ghost.SoundProfile][0] + " " + Letters[(int)ghost.SoundProfile][1];
 
         public string Letter(int symbol) => CurrentType ? Letters[(int)CurrentType.SoundProfile][symbol] : "";
     }

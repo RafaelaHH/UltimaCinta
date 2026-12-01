@@ -9,8 +9,8 @@ namespace UltimaCinta.Ghost
     [DisallowMultipleComponent]
     public sealed class GhostJournal : MonoBehaviour
     {
-        private enum JournalSection { Tareas, Evidencias, Fantasmas, Ritual, Equipo, Notas, Cartas }
-        private static readonly string[] SectionLabels = { "TAREAS", "EVIDENCIAS", "FANTASMAS", "RITUAL", "EQUIPO", "NOTAS", "CARTAS" };
+        private enum JournalSection { Tareas, Evidencias, Fantasmas, Ritual, Equipo, Notas, Cartas, Controles }
+        private static readonly string[] SectionLabels = { "TAREAS", "EVIDENCIAS", "FANTASMAS", "RITUAL", "EQUIPO", "NOTAS", "CARTAS", "CONTROLES" };
         private static readonly GhostEvidence[] AllEvidence = (GhostEvidence[])System.Enum.GetValues(typeof(GhostEvidence));
 
         [SerializeField] private GhostType[] catalog = new GhostType[0];
@@ -30,6 +30,7 @@ namespace UltimaCinta.Ghost
         private UltimaCinta.Player.PlayerInventory _inventory;
         private GhostWorldController _sharedWorld;
         private GhostType _localSelectedGhost;
+        private GhostType _viewedDossier;
         public GhostType SelectedGhost
         {
             get => _sharedWorld != null ? _sharedWorld.SelectedGhost : _localSelectedGhost;
@@ -133,6 +134,7 @@ namespace UltimaCinta.Ghost
                 case JournalSection.Fantasmas: DrawGhostSection(content, ink); break;
                 case JournalSection.Ritual: DrawRitualSection(content, ink); break;
                 case JournalSection.Equipo: DrawEquipmentSection(content, ink); break;
+                case JournalSection.Controles: DrawControls(content, ink); break;
                 case JournalSection.Cartas: DrawLetters(content, ink); break;
                 case JournalSection.Notas: DrawNotesSection(content, ink); break;
             }
@@ -176,6 +178,26 @@ namespace UltimaCinta.Ghost
             }
         }
 
+        private void DrawControls(Rect area, Color ink)
+        {
+            DrawSectionTitle(area, "Controles", "Teclado y ratón · La cámara personal se equipa al aparecer.", ink);
+            var style = BodyStyle(ink);
+            string[] lines = {
+                "W A S D   Moverte     ·     Ratón   Mirar     ·     Rueda   Zoom",
+                "Mayús izquierda   Correr     ·     C   Agacharte",
+                "E   Interactuar, abrir, recoger o entrar y salir de un escondite",
+                "N   Visión nocturna     ·     F   Linterna",
+                "1 / 2 / 3   Elegir ranura     ·     Q   Usar     ·     G   Soltar",
+                "V mantenida   Hablar por proximidad     ·     J   Abrir o cerrar el diario",
+                "Tab   Cambiar planta en el tablero     ·     M   Cerrar el tablero",
+                "Intro   Cerrar tutorial     ·     Esc   Pausa u omitir cinemática",
+                "Clic izquierdo   Atacar como poseído o alterar una luz como espíritu",
+                "F3   Diagnóstico multijugador"
+            };
+            for(int i=0;i<lines.Length;i++)
+                GUI.Label(new Rect(area.x+12,area.y+73+i*32,area.width-24,31),lines[i],style);
+        }
+
         private void DrawLetters(Rect area, Color ink)
         {
             DrawSectionTitle(area, "Correspondencia familiar", "Fragmentos recuperados por tu equipo.", ink);
@@ -212,7 +234,7 @@ namespace UltimaCinta.Ghost
             if (_sharedWorld.RequiredEvidence > 0)
                 Row($"Documentar {_sharedWorld.RequiredEvidence} evidencias correspondientes al sospechoso", _marked.Count >= _sharedWorld.RequiredEvidence);
             Row("Opcional · Telégrafo y caja de retorno. Instrucciones en Cartas.", _sharedWorld.Echo >= 4);
-            Row("Identificar al intruso y registrar el sospechoso", SelectedGhost != null);
+            Row("Medir en los lugares de EVIDENCIAS y señalar al sospechoso en FANTASMAS", SelectedGhost != null);
             Row($"Llevar tres ofrendas y encender las velas ({_sharedWorld.RitualLitCandles}/3)", _sharedWorld.RitualLitCandles == 3);
             void Row(string text, bool done)
             {
@@ -223,15 +245,16 @@ namespace UltimaCinta.Ghost
 
         private void DrawEvidenceSection(Rect area, Color ink)
         {
-            DrawSectionTitle(area, "Evidencias", "Marca las señales que hayas confirmado con tus herramientas.", ink);
+            DrawSectionTitle(area, "Evidencias", "Lleva el instrumento al lugar indicado. Apunta al objeto y pulsa E o Q.", ink);
             var lineStyle = BodyStyle(ink);
             var y = area.y + 80f;
             foreach (var evidence in AllEvidence)
             {
-                var wasMarked = _marked.Contains(evidence);
-                var nowMarked = GUI.Toggle(new Rect(area.x + 14f, y, area.width - 28f, 34f), wasMarked, EvidenceLabel(evidence), lineStyle);
-                if (nowMarked) _marked.Add(evidence); else _marked.Remove(evidence);
-                DrawRule(area.x + 14f, y + 36f, area.width - 28f);
+                bool excluded = _sharedWorld && (_sharedWorld.ExcludedMask & (1 << (int)evidence)) != 0;
+                string state = _marked.Contains(evidence) ? "Confirmada" : excluded ? "Descartada" : "Sin medir";
+                GUI.Label(new Rect(area.x + 14, y, area.width - 28, 20), state + " · " + EvidenceLabel(evidence), lineStyle);
+                GUI.Label(new Rect(area.x + 14, y + 19, area.width - 28, 23), EvidenceTerminal.Guide(evidence), lineStyle);
+                DrawRule(area.x + 14f, y + 43f, area.width - 28f);
                 y += 48f;
             }
             DrawCallout(new Rect(area.x + 14f, area.yMax - 92f, area.width - 28f, 64f),
@@ -240,35 +263,29 @@ namespace UltimaCinta.Ghost
 
         private void DrawGhostSection(Rect area, Color ink)
         {
-            DrawSectionTitle(area, "Identificación de fantasmas", "La lista se actualiza según las evidencias marcadas.", ink);
             var candidates = GetCandidates();
-            var y = area.y + 82f;
-            var lineStyle = BodyStyle(ink);
-            if (candidates.Count == 0)
+            DrawSectionTitle(area, "Identificación de fantasmas", $"Quedan {candidates.Count} de {catalog.Length} posibles. Abre un expediente para leer su historia.", ink);
+            var style = BodyStyle(ink);
+            var y = area.y + 74f;
+            foreach (var ghost in catalog)
             {
-                DrawCallout(new Rect(area.x + 14f, y, area.width - 28f, 62f), "Ningún fantasma coincide. Revisa las evidencias marcadas.", ink);
-                return;
+                if (!ghost) continue;
+                string status = candidates.Contains(ghost) ? "posible" : "descartado";
+                if (SelectedGhost == ghost && Matches(ghost)) status = "señalado por el equipo";
+                if (GUI.Button(new Rect(area.x + 14, y, area.width - 28, 30), ghost.DisplayName + "   ·   " + status))
+                    _viewedDossier = ghost;
+                y += 34;
             }
-            foreach (var ghost in candidates)
-            {
-                var chosen = SelectedGhost == ghost;
-                if (GUI.Toggle(new Rect(area.x + 14f, y, area.width - 28f, 34f), chosen, ghost.DisplayName, lineStyle)) SelectedGhost = ghost;
-                y += 42f;
-            }
-            if (SelectedGhost != null && Matches(SelectedGhost))
-            {
-                y += 8f;
-                DrawRule(area.x + 14f, y, area.width - 28f);
-                y += 12f;
-                GUI.Label(new Rect(area.x + 14f, y, area.width - 28f, 26f), "EVIDENCIAS CARACTERÍSTICAS", SectionStyle(ink));
-                y += 30f;
-                foreach (var evidence in SelectedGhost.Evidences)
-                {
-                    if (y > area.yMax - 38f) break;
-                    GUI.Label(new Rect(area.x + 18f, y, area.width - 36f, 26f), "• " + EvidenceLabel(evidence), lineStyle);
-                    y += 28f;
-                }
-            }
+            var profile = _viewedDossier ? _viewedDossier : SelectedGhost;
+            if (!profile) return;
+            style.wordWrap = true;
+            GUI.Label(new Rect(area.x + 14, y, area.width - 28, 30), profile.DisplayName, SectionStyle(ink));
+            y += 32;
+            GUI.Label(new Rect(area.x + 14, y, area.width - 28, 62), GhostWorldController.Dossier(profile), style);
+            y += 65;
+            GUI.Label(new Rect(area.x + 14, y, area.width - 28, 45), "Huellas habituales · " + string.Join(" / ", profile.Evidences.Select(EvidenceLabel)), style);
+            if (Matches(profile) && GUI.Button(new Rect(area.x + 14, y + 48, area.width - 28, 34), "Señalar a " + profile.DisplayName + " como sospechoso"))
+                SelectedGhost = profile;
         }
 
         private void DrawRitualSection(Rect area, Color ink)
@@ -459,6 +476,7 @@ namespace UltimaCinta.Ghost
 
         private bool Matches(GhostType ghost)
         {
+            if (_sharedWorld && ghost.Evidences.Any(e => (_sharedWorld.ExcludedMask & (1 << (int)e)) != 0)) return false;
             foreach (var evidence in _marked)
                 if (!ghost.Evidences.Contains(evidence)) return false;
             return true;

@@ -10,7 +10,7 @@ namespace UltimaCinta.Ghost
         private Camera view, shot;
         private GhostWorldController world;
         private float started;
-        private bool arrival, opened;
+        private bool arrival, opened, firstLetter;
         private string caption;
         private Vector3 origin, focus;
         private Quaternion initial;
@@ -38,6 +38,16 @@ namespace UltimaCinta.Ghost
             {
                 arrival = true;
                 StartShot(new Vector3(3.4f,1.6f,-5.6f), new Vector3(3.4f,1.3f,-3), "CINTA 01   /   Llegada");
+            }
+            else if (!firstLetter && world.ReadPages != 0)
+            {
+                firstLetter = true;
+                var organ = GameObject.Find("Armonio de nogal");
+                if (organ && (!world.Agent || world.Agent.State != GhostState.Hunting))
+                {
+                    var focusPoint = organ.transform.position + Vector3.up;
+                    StartShot(focusPoint + Vector3.right * 2 + Vector3.up * .45f, focusPoint, "INTERLUDIO   /   La tecla que nadie tocó");
+                }
             }
             else if (!opened && world.Seals == 3)
             {

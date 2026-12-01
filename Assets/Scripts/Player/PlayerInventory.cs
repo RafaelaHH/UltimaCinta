@@ -19,7 +19,7 @@ namespace UltimaCinta.Player
         public event Action<bool> CamcorderChanged;
         public int SelectedSlot { get; private set; }
         public int Capacity => capacity;
-        public bool HasCamcorder { get; private set; }
+        public bool HasCamcorder => true;
         public bool HasJournal => _hasFieldJournal || ContainsItem("diario") || ContainsItem("journal");
         private bool _hasFieldJournal;
         private void Awake() { _items = new UltimaCinta.Data.InventoryItem[Mathf.Max(1, capacity)]; }
@@ -58,12 +58,8 @@ namespace UltimaCinta.Player
             if (item == null || _items == null) return false;
             if (string.Equals(item.DisplayName, "camcorder", StringComparison.OrdinalIgnoreCase))
             {
-                if (HasCamcorder) return false;
-                HasCamcorder = true;
-                _collectedItems.Add(item);
-                CamcorderChanged?.Invoke(true);
-                ShowMessage("Camcorder recogida");
-                return true;
+                ShowMessage("Ya llevas la cámara personal.");
+                return false;
             }
             for (var i = 0; i < _items.Length; i++)
                 if (_items[i] == null)
@@ -140,6 +136,8 @@ namespace UltimaCinta.Player
 
         public bool UseSelected()
         {
+            var station = GetComponent<UltimaCinta.Interaction.PlayerInteractionController>()?.TargetStation;
+            if (station) return station.Interact(gameObject);
             var item = GetItem(SelectedSlot);
             if (item == null) { ShowMessage("No hay ningún objeto en esta ranura"); return false; }
             var used = item.Kind switch

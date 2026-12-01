@@ -12,6 +12,16 @@ namespace UltimaCinta.UI
         [SerializeField] private string lobbySceneName = "Lobby";
         private bool _showOptions;
         private AudioSource _uiAudio;
+        [SerializeField, Min(1)] private float secondsPerShot = 4f;
+        private readonly Texture2D[] shots = new Texture2D[3];
+        private readonly string[] captions = {
+            "San Telmo, 03:17. La camioneta de los primeros investigadores seguía afuera.",
+            "Dejaron cinco lugares señalados en el diario. En cada uno habían usado un instrumento distinto.",
+            "La última voz venía del piso de arriba. Alguien seguía meciendo la cuna."
+        };
+        private float introStart = -1;
+        private int lastShot = -1;
+        private bool intro = true;
 
         private void Awake()
         {
@@ -31,6 +41,7 @@ namespace UltimaCinta.UI
 
         private void Start()
         {
+            for (int i = 0; i < shots.Length; i++) shots[i] = Resources.Load<Texture2D>("Prologo/" + i);
             var arguments = System.Environment.GetCommandLineArgs();
             for (var index = 0; index < arguments.Length - 1; index++)
             {
@@ -44,6 +55,28 @@ namespace UltimaCinta.UI
 
         private void OnGUI()
         {
+            if (intro)
+            {
+                if (introStart < 0 && Event.current.type == EventType.Repaint) introStart = Time.unscaledTime;
+                float elapsed = introStart < 0 ? 0 : Time.unscaledTime - introStart;
+                int index = Mathf.FloorToInt(elapsed / secondsPerShot);
+                if (index < shots.Length && UnityEngine.InputSystem.Keyboard.current?.escapeKey.wasPressedThisFrame != true)
+                {
+                    if (Event.current.type == EventType.Repaint && shots[index] && index != lastShot)
+                    {
+                        lastShot = index;
+                        Debug.Log("[Prólogo] Plano " + (index+1) + " / " + shots.Length);
+                    }
+                    float zoom = 1f + .045f * Mathf.Repeat(elapsed / secondsPerShot, 1);
+                    float w = Screen.width * zoom, h = Screen.height * .76f * zoom;
+                    if (shots[index]) GUI.DrawTexture(new Rect((Screen.width-w)/2, (Screen.height-h)/2,w,h), shots[index], ScaleMode.ScaleAndCrop);
+                    GameMenuStyles.DrawSubtitle(new Rect(28,12,Screen.width-56,40),"ARCHIVO SAN TELMO    /    CINTA 00" + (index+1));
+                    GameMenuStyles.DrawBody(new Rect(28,Screen.height*.885f,Screen.width-195,Screen.height*.11f),captions[index]);
+                    if (GUI.Button(new Rect(Screen.width-150,Screen.height-47,130,33),"Omitir [Esc]")) intro=false;
+                    return;
+                }
+                intro = false;
+            }
             GameMenuStyles.DrawBackdrop();
             var scale = GameMenuStyles.Scale;
             var width = Mathf.Min(Screen.width - 36f, 610f * scale);

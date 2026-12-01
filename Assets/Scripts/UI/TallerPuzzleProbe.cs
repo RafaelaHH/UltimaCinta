@@ -20,6 +20,8 @@ namespace UltimaCinta.UI
             DontDestroyOnLoad(probe);
             probe.AddComponent<TallerPuzzleProbe>().players=size;
         }
+        private readonly byte[] voiceTone = new byte[200];
+        private bool voiceConfirmed;
         private int players,role=-1;
         private float next;
         private GhostWorldController world;
@@ -45,6 +47,16 @@ namespace UltimaCinta.UI
                 dials=FindObjectsByType<ArchiveTuningDial>().OrderBy(d=>d.channel).ToArray();
                 if(role<0 || texts.Length!=3 || seals.Length!=3 || dials.Length!=3) throw new InvalidOperationException("Estaciones ausentes");
             }
+            // Señal de prueba solo bajo -ucTallerPlayers, sin abrir el micrófono.
+            if (!voiceConfirmed)
+            {
+                for (int i = 0; i < voiceTone.Length; i++) voiceTone[i] = (byte)(i % 20 < 10 ? 32 : 160);
+                local.SendVoiceFrame(voiceTone);
+                voiceConfirmed = players == 1 || NetworkPlayerAvatar.ActivePlayers.Any(p =>
+                    p && !p.IsLocalPlayer && p.IsNetworkStarted && p.ReceivedVoiceFrames > 0);
+                if (voiceConfirmed) Debug.Log("[Voz QA] Trama de proximidad recibida de otro cliente.");
+            }
+            else local.SendVoiceFrame(voiceTone);
             for(int channel=0;channel<3;channel++)
             {
                 if(channel%players==role && (world.ReadPages & (1<<channel))==0) texts[channel].Interact(local.gameObject);
@@ -57,7 +69,7 @@ namespace UltimaCinta.UI
             }
             if (world.ReadPages == 7 && world.Echo < 4 && role == world.Echo % players)
                 texts[world.EchoStation(world.Echo)].Interact(local.gameObject);
-            if(world.ReadPages==7 && world.Tuned && world.Seals==3 && world.Echo==4)
+            if(world.ReadPages==7 && world.Tuned && world.Seals==3 && world.Echo==4 && voiceConfirmed)
             {
                 Debug.Log($"[Taller red] PASS equipo={players} rol={role} canales={world.Dial(0)}{world.Dial(1)}{world.Dial(2)} sellos=3 ecos=4");
                 enabled=false;

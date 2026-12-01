@@ -76,6 +76,26 @@ namespace UltimaCinta.Editor
             BuildWindows(true, false, "Builds/V2-08-Mansion-Ampliada/UltimaCinta.exe");
         }
 
+        public static void BuildPossession()
+        {
+            ExpedienteArt.Prepare();
+            if (UnityEngine.SystemInfo.graphicsDeviceType != UnityEngine.Rendering.GraphicsDeviceType.Null) ExpedientePreview.RenderCast();
+            MansionNavMeshBaker.BakeMansionNavMesh();
+            MansionWings.Verify();
+            TallerSetup.AuditPassages();
+            UltimaCintaPhaseSixSetup.VerifyPhaseSix();
+            BuildWindows(true,false,"Builds/V2-09-Posesion/UltimaCinta.exe");
+            BuildWindows(true,true,"Builds/V2-09-Posesion-QA/UltimaCinta.exe");
+        }
+
+        public static void BuildVoice()
+        {
+            TallerSetup.AuditPassages();
+            UltimaCintaPhaseSixSetup.VerifyPhaseSix();
+            BuildWindows(true, false, "Builds/V2-08-Ecos-Voz/UltimaCinta.exe");
+            BuildWindows(true, true, "Builds/V2-08-Ecos-Voz-QA/UltimaCinta.exe");
+        }
+
         public static void BuildEchoes()
         {
             TallerSetup.Prepare();
@@ -91,6 +111,12 @@ namespace UltimaCinta.Editor
             UltimaCintaRitualVerification.VerifyAllRituals();
             UltimaCintaPhaseSixSetup.VerifyPhaseSix();
             BuildWindows(true,false,"Builds/V2-08-Bestiario/UltimaCinta.exe");
+        }
+
+        public static void BuildInvestigation()
+        {
+            InvestigationSetup.Prepare();
+            BuildWindows(true, false, "Builds/V2-10-Investigacion/UltimaCinta.exe");
         }
 
         private static void BuildWindows(bool release, bool probe = false, string destination = null)

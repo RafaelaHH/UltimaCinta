@@ -19,6 +19,8 @@ namespace UltimaCinta.Interaction
         private void OnGUI() => UltimaCinta.UI.FieldMessage.Draw(_prompt, .70f);
         public float InteractionDistance => gameConfig != null ? gameConfig.InteractionReachMeters : 0f;
 
+        public UltimaCinta.Ghost.EvidenceTerminal TargetStation => enabled ? lastInteractable as UltimaCinta.Ghost.EvidenceTerminal : null;
+
         private void Awake()
         {
             if (view == null) view = GetComponentInChildren<Camera>()?.transform;

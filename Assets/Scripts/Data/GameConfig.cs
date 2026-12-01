@@ -6,6 +6,9 @@ namespace UltimaCinta.Data
     {
         [SerializeField] private GameAtmosphereConfig atmosphere = new GameAtmosphereConfig();
         public GameAtmosphereConfig Atmosphere => atmosphere;
+        [Header("Voz de proximidad")]
+        [Min(1f)] public float voiceRange = 16f;
+        [Min(.1f)] public float voiceNear = 2f;
         [Header("Director de terror")]
         [SerializeField, Min(1f)] private float scareDoorRange = 3f;
         public float ScareDoorRange => scareDoorRange;
@@ -62,6 +65,9 @@ namespace UltimaCinta.Data
         [SerializeField, Min(0f)] private float flashlightRange = 12f;
         [SerializeField, Min(0f)] private float flashlightIntensity = 3f;
         [SerializeField, Min(1f)] private float cameraFieldOfView = 60f;
+        [Range(0f,1f)] public float possessionChance = .5f;
+        [Min(.1f)] public float possessionStrikePose = .65f;
+        [Min(.1f)] public float possessionRecovery = 5f;
         [Header("Ghost")]
         [SerializeField, Min(0f)] private float ghostWanderIntervalSeconds = 8f;
         [SerializeField, Min(0f)] private float ghostActivityIntervalSeconds = 18f;

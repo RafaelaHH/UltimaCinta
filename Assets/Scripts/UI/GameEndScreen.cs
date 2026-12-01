@@ -28,6 +28,13 @@ namespace UltimaCinta.UI
             _reason = victory ? "El fantasma fue expulsado." :
                 (nightClock != null ? nightClock.IsEveryoneDead : AllPlayersDead())
                     ? "Todo el equipo ha muerto." : "Amaneció antes de completar el ritual.";
+            var match = FindAnyObjectByType<GhostWorldController>();
+            if (match && match.Possessed)
+            {
+                _message = victory != match.LocalHunter ? "VICTORIA" : "DERROTA";
+                _reason = victory ? "El archivo salió de la mansión." : "El poseído se quedó con la cinta.";
+                return;
+            }
             if (victory && FindAnyObjectByType<GhostWorldController>() is GhostWorldController world && world.Seals == 3)
             {
                 if (world.SaveCompletedChapter())

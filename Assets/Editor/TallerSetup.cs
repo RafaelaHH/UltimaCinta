@@ -179,7 +179,8 @@ namespace UltimaCinta.Editor
                 key.note = note;
                 var visible = station.GetComponentInChildren<Renderer>().bounds;
                 button.center = station.transform.InverseTransformPoint(visible.center);
-                button.size = station.transform.InverseTransformVector(visible.size);
+                var dimensions = station.transform.InverseTransformVector(visible.size);
+                button.size = new Vector3(Mathf.Abs(dimensions.x), Mathf.Abs(dimensions.y), Mathf.Abs(dimensions.z));
             }
             var music=GameObject.Find("G-Salón de música").transform;
             var organ=music.Find("Armonio de nogal");

@@ -6,6 +6,38 @@ Fuente: `Docs/PLAN_MEJORAS_V2.md`. Todas las tareas V2 empiezan pendientes: este
 
 Estados: `[ ]` pendiente o no verificado; `[x]` implementado y probado según criterio. Añadir evidencia, comando, ruta, resultado observado y limitaciones al cerrar cada fase. No marcar una prueba manual sin realizarla. Ejecutar una fase a la vez y solicitar aceptación del usuario antes de avanzar, según `AGENTS.md`.
 
+### Investigación por lugares · V2-10
+
+- [x] Cinco estaciones vinculadas a objetos de la mansión. El EMF se usa en la cuna de U-D5, el termómetro sobre el retrato del comedor y el libro en la máquina de escribir del estudio. El espejo del recibidor y la estantería de la biblioteca se examinan con visión nocturna. E o Q solicitan una lectura. El diario muestra pendientes, positivas y negativas, filtra los cuatro perfiles y separa consultar el expediente de señalar un sospechoso.
+- [x] Cada perfil tiene un rastro escrito y un sonido propios en una de las estaciones. En Play Mode se comprobaron veinte combinaciones, los rechazos sin medidor o sin visión nocturna y la identificación de los cuatro entes. Se verificó que existe el audio de cada rastro. Registro en `Logs/investigacion-play.log`. Método `UltimaCinta.Editor.InvestigationPlayCheck.Run`.
+- [x] Se mantuvieron 12 baterías y 8 pastillas en total. La mitad sigue en la camioneta y el resto se reparte entre dos cajoneras de la casa.
+- [x] Compilación Windows con Unity 6000.5.6f1, método `UltimaCinta.Editor.UltimaCintaGeneratedMansionRestore.BuildInvestigation`. Ejecutable en `Builds/V2-10-Investigacion/UltimaCinta.exe` y registro en `Logs/investigacion-build.log`.
+- [x] El ejecutable dibujó los tres planos del prólogo al arrancar. Registro en `Logs/investigacion-inicio-visible.log`.
+- [ ] Recorrido humano y validación de las lecturas compartidas con cuatro clientes gráficos en esta build. La prueba de Play Mode invoca las interacciones directamente.
+
+### Posesión · 1 de diciembre
+
+- [x] Build Windows V2-09-Posesion y build de desarrollo generadas con Unity 6000.5.6f1. Registro en `Logs/posesion-publicable.log`.
+- [x] Los cuatro investigadores llevan cámara personal. Sus modelos usan los mapas originales de color, relieve y material y seis animaciones por rig. Render del prefab en `Docs/Investigadores-V209.png`. Cinco ofrendas recuperan sus texturas y siluetas originales con copias optimizadas en Blender.
+- [x] Perímetro de 114,8 × 46 m. Las 41 puertas pasaron en ambos sentidos y el NavMesh encontró camino a las 18 salas de las alas.
+- [x] Sala Photon con dos clientes. La prueba seleccionó la variante de posesión, el enemigo atacó dentro de la casa y ambos clientes observaron la muerte y el fin de la partida sin generar IA. Registros en `Logs/taller-a1aedea8`.
+- [x] En la variante de IA, cuatro clientes gráficos D3D11 a 960 × 540 en una RTX 2050. Tres investigadores se escondieron en cacería y vieron el cadáver. Uno recuperó el equipo. FPS medios por rol 0–3 de 96,7 / 121,8 / 116,7 / 149,7. Registros y capturas en `Logs/archivo-949a665653`.
+- [x] En individual se verificaron telegráfo y retorno, radio, sellos, visión nocturna, guardado parcial y muerte única con transición a espíritu. Registro en `Logs/posesion-solo-final.log`.
+- [ ] Aceptación visual y de balance en una sesión humana. Revisar especialmente las manos al filmar y si el poseído resulta justo para dos jugadores.
+  
+Para reproducir: `UltimaCinta.Editor.UltimaCintaGeneratedMansionRestore.BuildPossession`, `Tools/test_taller_puzle.ps1 -Players 2 -Build V2-09-Posesion-QA -Possession` y `Tools/test_graphics_hunt.ps1 -Build V2-09-Posesion-QA`. Para jugar, abrir `Builds/V2-09-Posesion/UltimaCinta.exe`. J abre el diario, Controles muestra las teclas, y leer el primer testimonio dispara el interludio del armonio con efectos normales.
+
+### Ecos con voz · 30 de noviembre
+
+- [x] Unity 6000.5.6f1 generó `Builds/V2-08-Ecos-Voz/UltimaCinta.exe` y la edición QA. La auditoría cruzó 41 puertas en ambos sentidos, con una cápsula de 1,80 × 0,60 m. Se reubicaron cajas y generador y se corrigió el descanso inferior de la escalera exterior. Registro en `Logs/voz-entrega.log`.
+- [x] Cuatro figuras originales con 14 animaciones cada una. Doce fragmentos narrativos, tres por figura. Sollozos, susurros, voces, gritos e impactos por perfil. Nuevo telégrafo de Blender de 324 triángulos.
+- [x] Telégrafo y retorno, sintonía, sellos, reanudación de metraje parcial y muerte en solitario. Registro en `Logs/voz-individual.log`.
+- [x] Dos y cuatro clientes Photon completaron ambos relevos y los sellos. Cada cliente recibió una trama de voz de otro. Se inyectaron muestras de prueba en el transporte, sin usar un micrófono. Registros en `Logs/taller-f2f0ebb2` y `Logs/taller-2e61df34`.
+- [x] Cuatro clientes gráficos en una RTX 2050 a 960 × 540 con D3D11. Tres investigadores se escondieron durante una cacería y vieron el cadáver. Uno recuperó el equipo. FPS medios por rol 0–3: 59,2 / 123,4 / 72,1 / 169,6. La prueba automatiza el desplazamiento y coloca los avatares en puntos de control. Capturas y registros en `Logs/archivo-d45a004eba`.
+- [ ] Escucha con dos micrófonos físicos y auriculares a distintas distancias. Campaña con personas para evaluar miedo, navegación y variedad durante ocho horas.
+
+**Reproducción.** Métodos de Unity por consola: `UltimaCinta.Editor.UltimaCintaGeneratedMansionRestore.BuildVoice` y `UltimaCinta.Editor.HorrorPlayVerification.Run`. Pruebas de salas con `Tools/test_taller_puzle.ps1 -Players 2 -Build V2-08-Ecos-Voz-QA`, repetir con `-Players 4`. Gráficos con `Tools/test_graphics_hunt.ps1 -Build V2-08-Ecos-Voz-QA`.
+
 ### Edición Archivo · 28 de noviembre
 
 **Patio y sonido.** En `Mansion_Generated` se verificó un muro con colisión de 42,8 × 2,7 m en el borde del terreno del lado de la camioneta (z = −16,8 m). El horneado del NavMesh procesó 506 piezas. Se sustituyeron las tres pisadas y el latido por WAV mono pregrabados con licencia CC0, y se retiró el bucle sintético continuo del investigador. El evento de pisadas puede recorrer parte de una habitación con la cadencia de caminar. La comprobación de fase 6 cargó el catálogo de 25 clips y validó 4 fantasmas y 41 puertas. Registro en `Logs/archivo-patio-build.log`. Queda la escucha en una partida por parte del jugador.

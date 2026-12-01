@@ -13,5 +13,5 @@ MonoBehaviour:
   m_Name: Espejo
   m_EditorClassIdentifier: Assembly-CSharp::UltimaCinta.Data.InventoryItem
   displayName: Espejo
-  visualPrefab: {fileID: 919132149155446097, guid: 573d77d0a7abff3418a4a481095571e3, type: 3}
+  visualPrefab: {fileID: 263003521130362471, guid: 375c918166033534586256eaca13ecd3, type: 3}
   kind: 0

@@ -17,7 +17,7 @@ namespace UltimaCinta.Editor
 
         private static readonly (string name, float seconds, bool loop)[] PlayerStates =
         {
-            ("Idle", 2f, true), ("Walk", 0.70f, true), ("Run", 0.52f, true), ("Crouch", 0.96f, true)
+            ("Idle", 2f, true), ("Walk", 0.70f, true), ("Run", 0.52f, true), ("Crouch", 0.96f, true), ("Filmar", 2f, true), ("Attack", .65f, false)
         };
 
         internal static AnimatorController Build(string folder, Transform rig, Transform[] bones, SkinnedMeshRenderer skin, string type, bool player)
@@ -122,6 +122,18 @@ namespace UltimaCinta.Editor
             var limb = bone < 3 ? -1 : (bone - 3) % 4;
             var stride = phase == 1f ? 0f : Mathf.Sin(2f * Mathf.PI * phase);
             var weightShift = 1f - Mathf.Abs(2f * phase - 1f);
+            if (state == "Filmar")
+            {
+                return (bone switch {
+                    1 => new Vector3(4, 5, stride),
+                    2 => new Vector3(-3, -6, -2),
+                    7 => new Vector3(-19 + stride, -7, -8),
+                    8 => new Vector3(-21, 4, 0),
+                    3 => new Vector3(-10, 6, 6),
+                    4 => new Vector3(-16, 6, 0),
+                    _ => Vector3.zero
+                }, 0f);
+            }
             if (state == "Crouch")
             {
                 return (bone switch

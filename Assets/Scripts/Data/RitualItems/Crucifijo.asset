@@ -13,5 +13,5 @@ MonoBehaviour:
   m_Name: Crucifijo
   m_EditorClassIdentifier: Assembly-CSharp::UltimaCinta.Data.InventoryItem
   displayName: Crucifijo
-  visualPrefab: {fileID: 919132149155446097, guid: cec7552fb786d484584231a76f2e3a47, type: 3}
+  visualPrefab: {fileID: 6912965288978889861, guid: c7aff7070656a514cb6aa6afc8e1be28, type: 3}
   kind: 0

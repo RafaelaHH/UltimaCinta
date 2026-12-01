@@ -186,7 +186,7 @@ namespace UltimaCinta.Editor
             AssetDatabase.LoadAssetAtPath<InventoryItem>(path) ??
             throw new FileNotFoundException("Inventario de camioneta incompleto.", path);
 
-        private static PickupInteractable Add(Transform parent, InventoryItem item, int quantity, NightAct act = NightAct.Arrival)
+        internal static PickupInteractable Add(Transform parent, InventoryItem item, int quantity, NightAct act = NightAct.Arrival)
         {
             var name = $"Stock · {item.DisplayName}";
             var root = parent.Find(name)?.gameObject;

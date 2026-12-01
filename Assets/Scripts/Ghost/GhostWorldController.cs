@@ -128,9 +128,10 @@ namespace UltimaCinta.Ghost
             var clock = _clock;
             if (clock != null && !clock.HasEnded)
             {
+                TickPossession();
                 TickFootageOnline();
                 TickNetworkScares();
-                BeginRitual();
+                if (!Possessed) BeginRitual();
                 if (gameConfig != null) AdvanceRitual(Runner.DeltaTime, gameConfig.RitualWaveDurationSeconds);
             }
             if (!NetworkRitualWavesComplete || NetworkRitualFailed || NetworkRitualVictory) return;
@@ -146,6 +147,7 @@ namespace UltimaCinta.Ghost
             UpdateScarePresentation();
             InitializeRegisteredAgent();
             if (IsNetworkSession && !HasStateAuthority) return;
+            if (IsNetworkSession && (!ModeDrawn || Possessed)) return;
             if (_activated || FavoriteRoom == null || gameConfig == null) return;
             _playerRefreshTimer -= Time.deltaTime;
             if (_playerRefreshTimer <= 0f)
@@ -222,6 +224,32 @@ namespace UltimaCinta.Ghost
             if (_agent == null || _agent.IsInitialized) return;
             var type = CurrentType;
             if (type != null) _agent.Initialize(type, gameConfig, FavoriteRoom, Aggression);
+        }
+
+        [Networked] private int NetworkExcludedMask { get; set; }
+        private int _localExcludedMask;
+        public int ExcludedMask => IsNetworkSession ? NetworkExcludedMask : _localExcludedMask;
+
+        public void RecordReading(GhostEvidence evidence)
+        {
+            if (!CurrentType || LocalHunter) return;
+            if (IsNetworkSession && !HasStateAuthority) RPC_RecordReading((byte)evidence);
+            else ApplyReading(evidence);
+        }
+
+        [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
+        private void RPC_RecordReading(byte index, RpcInfo info = default)
+        {
+            if (!IsHunter(info.Source) && Enum.IsDefined(typeof(GhostEvidence), (int)index))
+                ApplyReading((GhostEvidence)index);
+        }
+
+        private void ApplyReading(GhostEvidence evidence)
+        {
+            if (!CurrentType) return;
+            if (CurrentType.Evidences.Contains(evidence)) MarkEvidence(evidence);
+            else if (IsNetworkSession) NetworkExcludedMask |= 1 << (int)evidence;
+            else _localExcludedMask |= 1 << (int)evidence;
         }
 
         public void MarkEvidence(GhostEvidence evidence)
@@ -310,6 +338,7 @@ namespace UltimaCinta.Ghost
 
         public bool TrySummonAtRitualCircle()
         {
+            if (Possessed) return false;
             if (_ritualCircle == null || CurrentType == null || (IsNetworkSession && !HasStateAuthority) ||
                 Time.unscaledTime < _nextRitualSummon) return false;
 
@@ -405,7 +434,7 @@ namespace UltimaCinta.Ghost
 
         private void SpawnAgent(Vector3 position, Quaternion rotation)
         {
-            if (CurrentType == null || CurrentType.GhostPrefab == null) return;
+            if (Possessed || CurrentType == null || CurrentType.GhostPrefab == null) return;
             if (IsNetworkSession)
             {
                 var ghostObject = Runner.Spawn(CurrentType.GhostPrefab, position, rotation, null,

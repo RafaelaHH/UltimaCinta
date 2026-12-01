@@ -13,5 +13,5 @@ MonoBehaviour:
   m_Name: Sal
   m_EditorClassIdentifier: Assembly-CSharp::UltimaCinta.Data.InventoryItem
   displayName: Sal
-  visualPrefab: {fileID: 919132149155446097, guid: ba3b3d536a075104196b0a99f6aa614a, type: 3}
+  visualPrefab: {fileID: 7586215049796184237, guid: b62506b2382b71740a3f2c0d75afd9cf, type: 3}
   kind: 0
