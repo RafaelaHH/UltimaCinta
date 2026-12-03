@@ -66,6 +66,7 @@ namespace UltimaCinta.Player
                 {
                     _items[i] = item;
                     _collectedItems.Add(item);
+                    if (item.IsProgressionKey) ShowMessage(item.Label + " recogida. " + item.KeyInstruction);
                     SlotChanged?.Invoke(i, item);
                     if (i == SelectedSlot) RefreshHeldProp();
                     return true;

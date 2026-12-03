@@ -67,7 +67,7 @@ namespace UltimaCinta.Ghost
         [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
         private void RPC_Strike(RpcInfo info = default)
         {
-            if (!IsHunter(info.Source) || !_clock || _clock.HasEnded || !NextStrike.ExpiredOrNotRunning(Runner)) return;
+            if (!Awakened || !IsHunter(info.Source) || !_clock || _clock.HasEnded || !NextStrike.ExpiredOrNotRunning(Runner)) return;
             var hunter = NetworkPlayerAvatar.ActivePlayers.Find(p => Participant(p) && IsHunter(p.Object.StateAuthority));
             if (ReadyToLeave || !hunter || hunter.IsDead || hunter.IsHidden || hunter.InsideVan || !IndoorMap.Contains(hunter.transform.position)) return;
             NetworkPlayerAvatar victim = null;

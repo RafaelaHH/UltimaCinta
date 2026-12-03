@@ -10,7 +10,7 @@ namespace UltimaCinta.Ghost
         [SerializeField] private UltimaCinta.Data.GameConfig gameConfig;
         private GhostAgent _ghost;
         private UltimaCinta.CameraSystem.CameraResourceController _cameraResource;
-        private GameObject _screamer;
+        private GhostType _screamerType;
         private AudioSource _audioSource;
         private AudioClip _screamerClip;
         private float _screamerTimer;
@@ -33,6 +33,15 @@ namespace UltimaCinta.Ghost
             _screamerClip = CreateScreamerClip(gameConfig != null ? gameConfig.GhostScreamerDurationSeconds : 0.9f);
         }
 
+        private float archivePulse;
+        internal void ArchivePulse(bool failure)
+        {
+            if (!gameConfig || !_playerCameraPowered()) return;
+            archivePulse = Time.time + gameConfig.archiveShotSeconds;
+            if (_screamerClip && _audioSource)
+                _audioSource.PlayOneShot(_screamerClip, gameConfig.GhostScreamerAudioVolume * (failure ? 1f : .35f));
+        }
+
         private void Update()
         {
             _scanTimer -= Time.deltaTime;
@@ -49,6 +58,8 @@ namespace UltimaCinta.Ghost
             }
 
             _amount = _ghost == null ? 0f : _ghost.InterferenceAt(transform.position);
+            if (Time.time < archivePulse && !UltimaCinta.UI.GameSettingsStore.ReducedScares)
+                _amount = Mathf.Max(_amount, Mathf.PingPong((archivePulse - Time.time) * 3f, 1f));
             if (_ghost != null && _ghost.State == GhostState.Hunting)
                 TryShowScreamer(_ghost);
 
@@ -63,8 +74,7 @@ namespace UltimaCinta.Ghost
             if (_screamerTimer <= 0f)
             {
                 if (playerCamera != null) playerCamera.fieldOfView = _screamerBaseFov;
-                if (_screamer != null) Destroy(_screamer);
-                _screamer = null;
+                _screamerType = null;
             }
         }
 
@@ -85,15 +95,8 @@ namespace UltimaCinta.Ghost
                 Vector3.Distance(transform.position, ghost.transform.position) > gameConfig.GhostScreamerRangeMeters)
                 return;
 
-            var prefab = ghost.Type != null ? ghost.Type.GhostPrefab : null;
-            if (prefab == null) return;
-            if (_screamer != null) Destroy(_screamer);
-            _screamer = GhostAgent.CreateVisualOnly(prefab, playerCamera.transform);
-            _screamer.name = "Aparición de cacería";
-            _screamer.transform.localPosition = Vector3.forward * 0.75f;
-            _screamer.transform.localRotation = Quaternion.identity;
-            _screamer.transform.localScale = Vector3.one * 0.9f;
-
+            if (!ghost.Type || UltimaCinta.UI.GameSettingsStore.ReducedScares) return;
+            _screamerType = ghost.Type;
             _screamerStartTime = Time.time;
             _screamerTimer = gameConfig.GhostScreamerDurationSeconds;
             _screamerBaseFov = playerCamera.fieldOfView;
@@ -130,7 +133,7 @@ namespace UltimaCinta.Ghost
         private void OnDisable()
         {
             if (_ghost != null) _ghost.StateChanged -= OnGhostStateChanged;
-            if (_screamer != null) Destroy(_screamer);
+            _screamerType = null;
             if (playerCamera != null && _screamerTimer > 0f) playerCamera.fieldOfView = _screamerBaseFov;
         }
 
@@ -151,9 +154,8 @@ namespace UltimaCinta.Ghost
             if (_screamerTimer > 0f && gameConfig != null)
             {
                 var progress = Mathf.Clamp01((Time.time - _screamerStartTime) / gameConfig.GhostScreamerDurationSeconds);
-                var flash = Mathf.Sin(progress * Mathf.PI) * 0.22f;
-                GUI.color = new Color(0.35f, 0.015f, 0.025f, flash);
-                GUI.DrawTexture(new Rect(0f, 0f, Screen.width, Screen.height), Texture2D.whiteTexture);
+                if (!UltimaCinta.UI.GameSettingsStore.ReducedScares)
+                    GhostFaceSequence.Draw(_screamerType, progress, _cameraResource && _cameraResource.NightVisionEnabled);
             }
             GUI.color = Color.white;
         }

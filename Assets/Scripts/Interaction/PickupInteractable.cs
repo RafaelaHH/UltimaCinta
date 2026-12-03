@@ -13,6 +13,7 @@ namespace UltimaCinta.Interaction
         [Networked] private int NetworkTaken { get; set; }
         private int _localTaken;
         private NightClock _clock;
+        internal bool MapVisible => !_hidden && isActiveAndEnabled && Available && RemainingStock > 0;
         public int RemainingStock => Mathf.Max(0, startingStock - (_networkStarted && StateBufferIsValid ? NetworkTaken : _localTaken));
         public bool Available => availableFrom == NightAct.Arrival || (_clock != null && (int)_clock.Act >= (int)availableFrom);
         [Networked] private PlayerRef Claimant { get; set; }

@@ -138,6 +138,16 @@ namespace UltimaCinta.Editor
             BuildWindows(true, false, "Builds/V2-12-Rebobinado/UltimaCinta.exe");
         }
 
+        public static void BuildMissionsQA() => BuildWindows(true, true, "Builds/V2-14-Misiones-QA/UltimaCinta.exe");
+
+        public static void BuildMissions() => BuildWindows(true, false, "Builds/V2-14-Misiones/UltimaCinta.exe");
+
+        public static void BuildMansionBestiary()
+        {
+            BestiaryImport.Verify();
+            BuildWindows(true, false, "Builds/V2-15-Bestiario/UltimaCinta.exe");
+        }
+
         public static void BuildVanRepairs()
         {
             VanRepairsCheck.PrepareScene();

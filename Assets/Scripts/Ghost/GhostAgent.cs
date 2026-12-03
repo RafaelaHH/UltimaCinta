@@ -455,8 +455,8 @@ namespace UltimaCinta.Ghost
             ApplySpeed();
         }
 
-        private float HuntRate => _clock ? _clock.PartyFactors.z : 1f;
-
+        private float HuntRate => (investigation ? Mathf.Lerp(1f, _config.angerHuntRate, investigation.Anger) : 1f)
+            * (_clock ? _clock.PartyFactors.z : 1f);
 
         private float BaseSpeed()
         {
@@ -469,7 +469,7 @@ namespace UltimaCinta.Ghost
         {
             if (_type == null) return;
             var boost = State == GhostState.Hunting && _config != null ? Mathf.Max(1f, _config.GhostHuntSpeedBoost * Mathf.Lerp(_config.soloHuntSpeedFactor, 1f, Mathf.Clamp01((_players.Length - 1) / 3f))) : 1f;
-            _currentSpeed = Mathf.Min(BaseSpeed() * boost, MaximumGhostSpeed);
+            _currentSpeed = Mathf.Min(BaseSpeed() * boost * (State == GhostState.Hunting && investigation ? Mathf.Lerp(1f, _config.angerHuntSpeed, investigation.Anger) : 1f), MaximumGhostSpeed);
             if (navigation != null) navigation.speed = _currentSpeed;
         }
 

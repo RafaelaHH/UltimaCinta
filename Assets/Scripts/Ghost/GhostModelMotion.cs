@@ -80,7 +80,7 @@ namespace UltimaCinta.Ghost
             {
                 UltimaCinta.Data.GhostSoundProfile.Wraith => Veil,
                 UltimaCinta.Data.GhostSoundProfile.Vampire => Watch,
-                UltimaCinta.Data.GhostSoundProfile.Poltergeist => Turn,
+                UltimaCinta.Data.GhostSoundProfile.Poltergeist => Watch,
                 _ => Crawl
             };
             var next = time < appearanceUntil ? (profile == UltimaCinta.Data.GhostSoundProfile.Poltergeist ? Startle : Appear) :

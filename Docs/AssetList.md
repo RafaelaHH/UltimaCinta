@@ -1,5 +1,22 @@
 # Auditoría de modelos
 
+## Reparto del ZIP Enemigos · V2-15
+
+Fuente autorizada por el usuario para Última Cinta en `Arte/Bestiario/Enemigos.zip`. Se comprobó la igualdad byte a byte entre los cuatro FBX y atlas del ZIP y sus copias de trabajo. El paquete contiene los Blender editables. Los archivos no incluyen una licencia separada de redistribución. Se conservaron los GUID de los cuatro FBX de `Assets/Resources/Taller/` y los prefabs de producción de `Assets/Prefabs/Generated/Fantasmas/`. Las cápsulas y los agentes de navegación pertenecen a esos prefabs. Las mallas importadas usan la capa Ghost, tres LOD, el esqueleto del FBX y su pivote de origen. El Animator es genérico con movimiento de raíz desactivado.
+
+| Figura | Triángulos LOD 0 / 1 / 2 del paquete | Primer plano |
+| --- | --- | --- |
+| Ghoul | 3484 / 1880 / 904 | Ataque frontal desde abajo |
+| Espectro | 3212 / 1734 / 834 | Levanta los brazos y se cubre |
+| Vampiro | 3640 / 1964 / 946 | Gira desde el perfil hacia el lente |
+| Poltergeist | 3216 / 1736 / 836 | Sacudida de cabeza y torso |
+
+Las ocho apariencias de piel y ojos están en `Assets/Art/Taller/Bestiario/` (dos materiales URP por figura). Los 14 clips proceden de cada FBX del ZIP. `BestiaryImport.Prepare` los enlaza al controlador de partida y verifica prefabs, niveles de detalle, materiales y secuencias. Para regenerar los retratos y las cuatro secuencias de ocho fotogramas, ejecutar Blender 5.3 con `-b -t 4 -P Tools/filmar_bestiario.py`. Las hojas RGBA de 2048 × 576 están en `Assets/Resources/Retratos/`. El susto usa el ajuste de intensidad ya disponible en la partida.
+
+## Misiones de la mansión · 3 de diciembre
+
+Los cuatro retratos de `Assets/Resources/Retratos` proceden de los rigs propios de `ArtSource/Bestiario-Rebobinado.blend`. Se reproducen con Blender en segundo plano mediante `-b ArtSource/Bestiario-Rebobinado.blend -P Tools/retratos_misiones.py`. Las fichas y la visión nocturna usan el fotograma del mismo perfil. La ilustración original de correspondencia se monta sobre los tres pedestales del archivo, con un soporte de 26 × 33 cm y la interacción del pedestal. Las grietas y las láminas de yeso se generan en tiempo de ejecución y las colisiones de los muros siguen fijas. El alarido usa el audio existente `ArchiveAudio/Grito`.
+
 ## Edición Bestiario · 30/11/2026
 
 Los cuatro prefabs de enemigo cargan los FBX originales de `Assets/Resources/Taller`. El Ghoul tiene 1.520 triángulos, el Espectro 1.560, el Vampiro 1.514 y el Poltergeist 1.540. Cada figura tiene once huesos y catorce acciones de Blender. Los nuevos modelos, las once ofrendas, el armonio, el selector y la mano comparten una paleta de nueve materiales sin texturas externas. Las mallas y animaciones se generaron para Última Cinta. Los cuatro ZIP aportados sirvieron de referencia temática y sus recursos no se distribuyen.

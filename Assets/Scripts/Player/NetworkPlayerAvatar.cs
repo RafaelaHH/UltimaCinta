@@ -26,6 +26,8 @@ namespace UltimaCinta.Player
         public bool NightVisionOn => _networkStarted && NetworkNightVisionOn;
         [Networked] private float NetworkViewPitch { get; set; }
         public float ViewPitch => _networkStarted ? NetworkViewPitch : 0f;
+        private PlayerInteractionController archiveInput;
+        [Networked] public int HeldLetter { get; private set; }
         [Networked] private NetworkBool NetworkDead { get; set; }
         public bool IsDead => _networkStarted && NetworkDead;
         public static readonly System.Collections.Generic.List<NetworkPlayerAvatar> ActivePlayers = new();
@@ -66,7 +68,14 @@ namespace UltimaCinta.Player
             if (remoteBody != null) remoteBody.SetActive(false);
         }
         private void OnDestroy() { ReleaseVoice(); ActivePlayers.Remove(this); }
-        public void SetHidden(bool hidden) { if (_networkStarted && HasStateAuthority) NetworkHidden = hidden; }
+        [Networked] public NetworkBool ShelteredAfterEncounter { get; private set; }
+        public void SetHidden(bool hidden)
+        {
+            if (!_networkStarted || !HasStateAuthority) return;
+            NetworkHidden = hidden;
+            if (hidden && investigation && investigation.Encounter == UltimaCinta.Ghost.EncounterPhase.Flee)
+                ShelteredAfterEncounter = true;
+        }
         private VanSupplyInteractable _van;
         private FirstPersonMovementController _movement;
         private FirstPersonLookController _look;
@@ -80,6 +89,7 @@ namespace UltimaCinta.Player
         public override void Spawned()
         {
             _networkStarted = true;
+            archiveInput = GetComponent<PlayerInteractionController>();
             if (inputReader == null) inputReader = GetComponent<PlayerInputReader>();
             if (flashlightController == null) flashlightController = GetComponent<FlashlightController>();
             if (cameraResources == null) cameraResources = GetComponent<CameraResourceController>();
@@ -205,6 +215,7 @@ namespace UltimaCinta.Player
         public override void FixedUpdateNetwork()
         {
             if (!IsLocalPlayer || NetworkDead) return;
+            HeldLetter = archiveInput ? archiveInput.HeldLetter : 0;
             _look?.ApplyNetworkYaw();
             NetworkMovementState = _movement != null ? _movement.Simulate(Runner.DeltaTime) : (byte)0;
             KeepPossessionInside();

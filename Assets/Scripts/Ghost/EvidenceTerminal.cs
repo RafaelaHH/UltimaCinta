@@ -62,6 +62,11 @@ namespace UltimaCinta.Ghost
             if (!world) world = FindAnyObjectByType<GhostWorldController>();
             if (!world || !world.CurrentType || world.LocalHunter ||
                 (interactor.TryGetComponent<SanityController>(out var sanity) && sanity.IsDead)) return false;
+            if (!world.JournalUnlocked)
+            {
+                inventory.ShowMessage("Primero sigue la misión de exploración del diario.");
+                return false;
+            }
             if (world.UsesTapeInvestigation && world.TapeStage == 2 && world.TraceDestination == evidence)
             {
                 world.RequestTapeAction(3, interactor);
@@ -110,6 +115,9 @@ namespace UltimaCinta.Ghost
                 world.CaptureTrace(this, eye);
             }
 
+            if (positive && first && evidence == GhostEvidence.Apparition &&
+                (world.CurrentType.Behavior & GhostBehavior.DoesNotAppearInMirrors) == 0)
+                interactor.GetComponent<ArchiveCinematic>()?.PlayAt(transform, false);
             inventory.ShowMessage(reading + (positive ? " Evidencia confirmada." : " Evidencia descartada."));
             return true;
         }

@@ -24,6 +24,8 @@ namespace UltimaCinta.Interaction
         private bool _renderedPicked;
         private int _processedClaimSequence;
 
+        internal string MapLabel => _item ? _item.MapLabel : "";
+        internal bool MapVisible => _item && !_renderedPicked && isActiveAndEnabled;
         public string Prompt => _item != null ? $"E — recoger {_item.DisplayName}" : "E — recoger objeto";
 
         public static bool TrySpawn(InventoryItem item, Transform dropper, NetworkRunner runner)

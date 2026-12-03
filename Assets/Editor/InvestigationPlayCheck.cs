@@ -49,6 +49,7 @@ namespace UltimaCinta.Editor
                 var world = Object.FindAnyObjectByType<GhostWorldController>();
                 var player = Object.FindAnyObjectByType<PlayerInventory>();
                 if (!world || !world.CurrentType || !player || !player.HasJournal) return;
+                if (!MissionPlayCheck.Advance(world, player)) return;
                 var journal = player.GetComponent<GhostJournal>();
                 var camera = player.GetComponent<CameraResourceController>();
                 var stations = Object.FindObjectsByType<EvidenceTerminal>();
@@ -66,9 +67,14 @@ namespace UltimaCinta.Editor
                     typeof(GhostWorldController).GetField("_localType",Private).SetValue(world,type);
                     typeof(GhostWorldController).GetField("_localEvidenceMask",Private).SetValue(world,0);
                     typeof(GhostWorldController).GetField("_localExcludedMask",Private).SetValue(world,0);
+                    Check(world.InvestigationTarget == GhostEvidence.Apparition && world.FindTapeSite(GhostEvidence.Apparition)==mirror,
+                        "La tarea inicial debe marcar el espejo real");
                     int traces = 0;
-                    foreach (var s in stations)
+                    foreach (var s in stations.OrderBy(station => (int)station.Evidence))
                     {
+                        if (world.ConfirmedEvidence < world.RequiredEvidence)
+                            Check(world.InvestigationTarget == s.Evidence && world.FindTapeSite(s.Evidence)==s,
+                                "El marcador no coincide con la estación " + s.Evidence);
                         var tool = (InventoryItem)typeof(EvidenceTerminal).GetField("instrument",Private).GetValue(s);
                         if (tool) { player.Equip(tool,0); player.Select(0); }
                         Check(s.Interact(player.gameObject),s.Prompt);

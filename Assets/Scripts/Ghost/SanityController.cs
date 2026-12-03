@@ -315,6 +315,8 @@ namespace UltimaCinta.Ghost
             if (_cameraResources && _cameraResources.BatteryDepleted && _world && !_world.ReadyToLeave &&
                 _world.IndoorMap.Contains(transform.position))
                 drain += gameConfig.EmptyCameraSanityDrainPerSecond;
+            if (_world && _world.RitualFury && _world.IndoorMap.Contains(transform.position))
+                drain += gameConfig.ritualSanityDrain;
             return drain;
         }
 

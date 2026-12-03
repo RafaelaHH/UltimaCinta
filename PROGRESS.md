@@ -1,9 +1,29 @@
 # PROGRESS — Última Cinta
 
+## Orientación y grabación de evidencias · 03/12/2026
+
+- HUD y minimapa comparten el objetivo de investigación. La flecha blanca orientada representa al investigador y el círculo azul señala la estación activa. El encabezado indica sala y planta, y la leyenda indica el piso de las pistas que están en otro nivel. El monitor, el diario y las tareas explican R para grabar y E para medir, con N para las lecturas ópticas.
+- Compilación de los dos ensamblados con Roslyn de Unity 6000.5.6f1, salida 0. Verificación de las cinco estaciones activas en Mansion_Generated.unity en Logs/mapa-estaciones.txt. InvestigationPlayCheck verifica que la tarea seleccione el espejo inicial y posteriormente cada estación medida. En este intento el Editor mantenía abierto el proyecto y el batchmode salió con código 1 antes de Play.
+
+## Cajonera del estudio · 03/12/2026
+
+- La escena contiene tres recogibles en la misma cajonera: llave del primer piso, batería y pastillas. El minimapa nombra el grupo más cercano, indica la tecla y distingue los suministros opcionales. La llave recogida muestra la puerta que abre. El aviso de exploración se actualiza sin tener que salir del estudio.
+- Compilación C# de runtime y Editor con Roslyn y referencias de Unity 6000.5.6f1, salida 0. Logs/minimap-Assembly-CSharp.log y Logs/minimap-Assembly-CSharp-Editor.log. FieldRepairsCheck incluye el caso de recogida de la llave. Prueba en Play pendiente por el bloqueo de la instancia interactiva.
+
+## Informe, diario, minimapa y mecanismos · 03/12/2026
+
+- El monitor abre el informe para todo el equipo. El HUD y Misiones comparten el objetivo actual. Las lecturas abren nuevas pistas, la cinta da acceso a la correspondencia y los sellos habilitan la sección ritual.
+- Los expedientes usan cuatro siluetas transparentes renderizadas en Blender a partir de las mallas locales. El ritual revela el retrato del ente investigado.
+- Minimap por planta con posición y zonas, existencias disponibles, objetos caídos, cartas y pieza de cinta al corresponder.
+- Las estaciones de pares tienen cuadro eléctrico, altar y radio. La autoridad del mundo verifica distancia, orden de preparación, canal y mantenimiento simultáneo. La semilla decide qué mecanismo aparece primero. Difícil utiliza dos rondas, Extremo tres y Pesadilla cuatro.
+- Unity 6000.5.6f1, batchmode con UltimaCinta.Editor.TapePlayCheck.Run. Logs/campo-final.log, salida 0. Prueba de entrada por el monitor, tres puestos, cuatro siluetas y recorrido de investigación hasta la salida. Build de desarrollo en Builds/Campo-Coop/UltimaCinta.exe (Logs/campo-windows.log). Tools/probar_cinta_cooperativa.ps1 -Player Builds/Campo-Coop/UltimaCinta.exe pasó con cuatro clientes de Photon en el mismo PC; los cuatro registraron etapa=3 en Logs/cinta-5ed9956b5e1c. Esta prueba termina al recuperar la pieza. Queda pendiente jugar los tres mecanismos en pareja y revisar el minimapa en cada planta.
+
 ## Dificultad cooperativa · 03/12/2026
 
 - [ ] Fase 1 en revisión. Unity 6000.5.6f1 batchmode, salida 0, sin errores CS. CoopDifficultyCheck.Run 12/12 sobre GameConfig.asset (Logs/coop-difficulty.log). Selector de sala para 2–4, nivel replicado en NightClock. Difícil/Extremo/Pesadilla multiplican drenaje de cordura (1,25/1,5/2), autonomía de cámara (85/65/45 %) y ritmo de actividad (1,1/1,25/1,4 más 0,1 por vivo adicional a partir del tercero). Un vivo recupera tasas normales sin reponer recursos. Pendiente validar sala, salida del creador y balance humano.
-- [ ] Fase 2. Cuadros eléctricos, espejos, altares y radios sincronizados. Incorporar cinemáticas del fantasma en los símbolos y en los puntos de interacción, con puesta en escena ligada al lugar, sin pausar a otros clientes. Validar interrupciones, reintento y alternativa para un superviviente.
+- [ ] Fase 2 en revisi�n. Se reutilizan las tres cartas de la mansi�n. Al leerlas, con dos o m�s investigadores vivos se requieren 2/3/4 enlaces seg�n nivel. Dos personas en s�mbolos diferentes mantienen la interacci�n 10 s. Una interrupci�n reinicia el enlace y da 15/30/45 s de espera. Por debajo de dos investigadores se libera el requisito. No se han construido todav�a cuatro mecanismos distintos de cuadros, altares, radios y espejos.
+- Cinem�ticas locales de cartas, sellos, espejo y enlace fallido. Se reutilizan los modelos, las animaciones y las secuencias de rostros locales. Requieren c�mara encendida y sustos sin reducir. Esc, muerte o cacer�a interrumpen la toma. Los espejos muestran una vista trasera invertida al examinarlos.
+- Unity 6000.5.6f1: -batchmode -executeMethod ArchiveFilmPlayCheck.Run -logFile Logs/archive-verified.log, salida 0. Captura directa de la cámara en Logs/archive-rear.png. Una corrida anterior terminó antes del muestreo; se fijó el ritmo de QA y se ajustó el encuadre cerca de obstáculos. COOP_CHECK 12/12, ARCHIVE_CHECK 6 estaciones, 6 espejos, 4 fantasmas. ARCHIVE_PLAY PASS crea el inserto de fallo y devuelve la c�mara. Prueba directa en Play, sin clientes remotos. Pendiente verificar con 2�4 personas los enlaces, el relevo de autoridad y el efecto visual completo. Fase 1 publicada en main 7b66dc5 por solicitud expresa.
 - [ ] Fases siguientes. Enemigos secundarios en Extremo y Pesadilla sin evidencias falsas, ritual adaptativo y pruebas con 1–4 clientes. El Poseído queda fuera de esta entrega.
 
 ## Checklist activa V2 — Terror cooperativo para cuatro jugadores
@@ -11,6 +31,42 @@
 Fuente: `Docs/PLAN_MEJORAS_V2.md`. Todas las tareas V2 empiezan pendientes: este documento no acredita que se hayan implementado. Los checks de V1 se conservan abajo como historial, no como evidencia de la build actual. Las regresiones reportadas vuelven a abrir la validación correspondiente.
 
 Estados: `[ ]` pendiente o no verificado; `[x]` implementado y probado según criterio. Añadir evidencia, comando, ruta, resultado observado y limitaciones al cerrar cada fase. No marcar una prueba manual sin realizarla. Ejecutar una fase a la vez y solicitar aceptación del usuario antes de avanzar, según `AGENTS.md`.
+
+### Reparto animado de la mansión · V2-15
+
+- Integración de los FBX autorizados de `Arte/Bestiario/Enemigos.zip` sobre las rutas de modelo que usan los fantasmas de producción. Cada figura aporta atlas de piel, ojos y tres niveles de detalle.
+- Cuatro primeros planos filmados desde los Blender del reparto. Cada secuencia tiene ocho fotogramas y fondo transparente para conservar la habitación detrás de la aparición. El diario usa retratos del mismo reparto.
+- [x] `UltimaCinta.Editor.BestiaryImport.Prepare` verificó los tres LOD, materiales URP, huesos, 14 clips, retratos y hojas de ocho fotogramas en los cuatro prefabs de producción. Al enlazar cada controlador, se muestrearon Vigilar, Cubrir y Sobresalto y se compararon sus vértices deformados frente a Idle. Log en `Logs/bestiario-integracion.log`.
+- [x] Play Mode en `Mansion_Generated`, método `UltimaCinta.Editor.TapePlayCheck.Run`. Se disparó el encuentro del Ghoul en G-DES y se verificaron el refugio, el diario, los cuatro rastros y la extracción. La prueba posiciona al jugador. Log en `Logs/bestiario-partida.log`. Vista animada de las cuatro secuencias en `Logs/bestiario-sustos.gif`.
+- [x] Unity 6000.5.6f1 generó `Builds/V2-15-Bestiario/UltimaCinta.exe` con Bootstrap, Lobby y Mansion_Generated. Comando de entrega desde la raíz: `Unity.exe -batchmode -nographics -quit -job-worker-count 2 -projectPath . -executeMethod UltimaCinta.Editor.UltimaCintaGeneratedMansionRestore.BuildMansionBestiary -logFile Logs/bestiario-release.log`. El primer empaquetado agotó el espacio temporal de Burst. Se comprimieron cachés generadas y el reintento terminó con código 0.
+- [x] Cuatro procesos de esa misma build entraron en una sala Photon con la IA activada mediante `-ucSpawnGhost`. Tras salir el creador, el segundo cliente asumió la autoridad de la IA. Registros en `Logs/bestiario-15958377a5/player-0.log` a `player-3.log`. El ensayo multijugador comprobó la conexión y el traspaso. El encuentro y los cuatro rastros se comprobaron por separado en Play Mode.
+- [ ] Aceptación visual humana dentro de la mansión.
+
+**Cómo probar el reparto**
+
+1. Abrir `Builds/V2-15-Bestiario/UltimaCinta.exe`, iniciar una partida y explorar siguiendo Misiones. Para probar en pareja, crear una sala y unir una segunda instancia desde el lobby.
+2. Cuando el diario pida investigar la sala favorita, pulsar N dentro de ella. Con los sustos normales se ve el rostro animado del fantasma sorteado sobre la habitación. Después de «¡CORRE!», usar E en un escondite.
+3. Abrir J y consultar Fantasmas. Comparar los retratos con las apariciones en la cámara y observar la postura y la marcha durante una cacería. Para comparar los cuatro primeros planos sin repetir el sorteo, abrir `Logs/bestiario-sustos.gif`.
+
+**Archivos de la fase.** Modelos en `Assets/Resources/Taller/`, prefabs en `Assets/Prefabs/Generated/Fantasmas/`, materiales y atlas en `Assets/Art/Taller/Bestiario/`, primeros planos y retratos en `Assets/Resources/Retratos/`. Producción de las secuencias en `Tools/filmar_bestiario.py`. Importación, validación y build en `Assets/Editor/BestiaryImport.cs`, `TallerSetup.cs` y `UltimaCintaGeneratedMansionRestore.cs`. Presentación en `Assets/Scripts/Ghost/GhostFaceSequence.cs`, `GhostType.cs`, `GhostCameraInterference.cs`, `GhostModelMotion.cs` y `Assets/Scripts/UI/TapeObjectives.cs`. Procedencia y recuentos en `Docs/AssetList.md`.
+
+### Misiones de la mansión · V2-14
+
+- El diario empieza con Misiones y Controles. Las salas orientan al investigador, la visión nocturna revela el rostro y el primer refugio utilizado después de la aparición abre la investigación al equipo.
+- Tres cartas físicas cuentan la vida y la muerte de la figura sorteada. Tiempo y evidencias elevan la presión. El ritual intensifica las cacerías, el daño visible de los muros y el desgaste de cordura en interiores.
+- [x] Unity 6000.5.6f1 cargó `Mansion_Generated` en Play Mode y comprobó que los 49 marcadores se reconocen dentro de sus salas. Se usó posicionamiento asistido y se invocaron la visión nocturna, el escondite y las cartas en sus componentes reales. La prueba comprobó los cuatro retratos, las grietas, la subida de furia por evidencias y el drenaje adicional de 3,2 puntos/s con el ritual activo. El estado ritual para esta medición se activó desde la prueba. Pasaron los cuatro rastros, el rebobinado y la salida voluntaria. Método `UltimaCinta.Editor.TapePlayCheck.Run`, registro `Logs/misiones-play-final.log`.
+- [x] Build jugable de Windows en `Builds/V2-14-Misiones/UltimaCinta.exe`. Unity registró `Build Finished, Result: Success` en `Logs/misiones-build.log`. Para repetirla, ejecutar Unity con `-batchmode -quit -projectPath . -executeMethod UltimaCinta.Editor.UltimaCintaGeneratedMansionRestore.BuildMissions -logFile Logs/misiones-build.log`.
+- [x] Cuatro clientes Photon pasaron por las cinco fases y registraron la recuperación de la pieza de cinta. El tercer cliente activó la visión nocturna en la sala favorita y el cuarto se escondió. El desplazamiento se hizo con posicionamiento asistido. Registros en `Logs/cinta-1d03f9db819b/player-0.log` a `player-3.log`. Build de pruebas con `UltimaCinta.Editor.UltimaCintaGeneratedMansionRestore.BuildMissionsQA`, log `Logs/misiones-qa-reinicio.log`. Para repetir, ejecutar `Tools/probar_cinta_cooperativa.ps1 -Player Builds/V2-14-Misiones-QA/UltimaCinta.exe`.
+- [ ] Aceptación humana del recorrido, del primer plano, de los escondites y del balance ritual.
+
+**Recorrido manual en Windows**
+
+1. Abrir `Builds/V2-14-Misiones/UltimaCinta.exe`. Para probar en pareja, abrir otra instancia, crear una sala en la primera y unirse desde la segunda. Pulsar J en la camioneta y comprobar que solo aparecen Misiones y Controles.
+2. Caminar desde el recibidor hasta el comedor. Seguir las indicaciones hasta que la cámara detecte la sala favorita. Pulsar N allí para ver el rostro y escuchar el alarido. Con sustos reducidos se atenúa el audio y se omite el primer plano.
+3. Tras «¡CORRE!», pulsar E frente a un armario o una cama con escondite. Abrir J en ambas instancias y comparar el desbloqueo. Leer una carta en el salón de música, el taller de maniquíes o la biblioteca ampliada y consultar Cartas desde el otro cliente.
+4. Completar la investigación y encender las velas del ritual. Comparar las grietas con las del primer encuentro, observar el temblor de los muros y vigilar la cordura dentro de la casa.
+
+**Archivos de esta entrega.** En `Assets/Scripts/Ghost/`, el encuentro y su réplica están en `GhostWorldController.Encounter.cs` y `GhostWorldController.cs`. La lectura de salas usa `GhostIndoorMap.cs` y `FieldRoomGuide.cs`. Diario, fichas, evidencias y cartas usan `GhostJournal.cs`, `GhostType.cs`, `EvidenceTerminal.cs`, `GhostWorldController.Archive.cs` y `GhostWorldController.Echoes.cs`. Terror y ritual usan `GhostWorldController.Scares.cs`, `GhostWorldController.Possession.cs`, `GhostAgent.cs`, `MansionFractures.cs` y `SanityController.cs`. El balance está en `Assets/Scripts/Data/GameConfig.cs`. El flujo local y el refugio usan `UI/TapeObjectives.cs`, `Interaction/ArchiveInscription.cs`, `Interaction/HideoutInteractable.cs` y `Player/NetworkPlayerAvatar.cs`, bajo `Assets/Scripts/`. El arte está en `Assets/Resources/Retratos/` y `Tools/retratos_misiones.py`, con procedencia en `Docs/AssetList.md`. Pruebas y distribución en `Assets/Editor/MissionPlayCheck.cs`, `TapePlayCheck.cs`, `InvestigationPlayCheck.cs`, `UltimaCintaGeneratedMansionRestore.cs` y `Assets/Scripts/UI/TapeCoopProbe.cs`.
 
 ### Camioneta y llaves · V2-13
 
@@ -441,3 +497,10 @@ Checklist transcrita de `Docs/Última Cinta — GDD y checklist de desarrollo.do
 
 
 
+
+### Entrega de modelos del bestiario para revisión visual
+Cuatro archivos Blender y cuatro FBX verificados en Blender 5.3. Cada personaje incluye tres mallas LOD, dos materiales y 14 clips. Paquete y vistas en Arte/Bestiario. Pendientes de integración en Unity, medición comparativa con cuatro clientes y aceptación visual.
+
+- 03/12/2026. El minimapa pinta de morado la sala anunciada de la señal o de la evidencia, con plano auxiliar cuando cambia la planta. Corredor de servicio verificado en el ala este junto al pasaje norte. Compilación C# de runtime y Editor correcta. Prueba visual en Play pendiente por instancia abierta.
+
+- 03/12/2026. Nota de la galería en Diario > Misiones tras reunir las cartas, al terminar los enlaces cooperativos. Indica qué rueda mover, su posición actual y objetivo, el orden de los sellos de la cinta y el siguiente sello. Compilación C# del juego y Editor verificada; comprobación visual pendiente.

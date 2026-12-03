@@ -16,6 +16,9 @@ namespace UltimaCinta.Ghost
         [Networked] private NetworkBool NetworkReadyToLeave { get; set; }
 
         [Networked] private NetworkBool NetworkDepartureReviewed { get; set; }
+        [Networked] private NetworkBool NetworkBriefed { get; set; }
+        private bool localBriefed;
+        public bool Briefed => !UsesTapeInvestigation || (IsNetworkSession ? (bool)NetworkBriefed : localBriefed);
         private bool localDepartureReviewed;
         public bool DepartureReviewed => IsNetworkSession ? NetworkDepartureReviewed : localDepartureReviewed;
         private byte localTapeStage;
@@ -27,6 +30,22 @@ namespace UltimaCinta.Ghost
         public Vector3 TapeView => IsNetworkSession ? NetworkTapeView : localTapeView;
         public bool ReadyToLeave => IsNetworkSession ? NetworkReadyToLeave : localReadyToLeave;
         public bool UsesTapeInvestigation => gameObject.scene.name == "Mansion_Generated";
+
+        public GhostEvidence? InvestigationTarget
+        {
+            get
+            {
+                if (!Briefed || !JournalUnlocked || ReadyToLeave || PairsPending || Possessed || !CurrentType ||
+                    TapeStage == 1 || TapeStage == 2) return null;
+                if (ConfirmedEvidence < RequiredEvidence)
+                {
+                    int measured = MarkedEvidenceMask | ExcludedMask;
+                    for (int i = 0; i <= (int)GhostEvidence.Orbs; i++)
+                        if ((measured & (1 << i)) == 0) return (GhostEvidence)i;
+                }
+                return TapeStage == 0 ? TapeTrace.Source(CurrentType.SoundProfile) : (GhostEvidence?)null;
+            }
+        }
 
         public EvidenceTerminal FindTapeSite(GhostEvidence evidence)
         {
@@ -113,6 +132,12 @@ namespace UltimaCinta.Ghost
         private void ApplyTapeAction(byte step, Vector3 position, PlayerRef actor)
         {
             if (!UsesTapeInvestigation || !CurrentType || _clock == null || _clock.HasEnded) return;
+            if (step == 0 && AtVan(position))
+            {
+                if (IsNetworkSession) NetworkBriefed = true;
+                else localBriefed = true;
+                return;
+            }
             if (step == 2 && TapeStage == 1 && AtVan(position)) SetTapeStage(2);
             if (step == 3 && TapeStage == 2)
             {

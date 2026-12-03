@@ -69,7 +69,7 @@ Transform:
   m_ConstrainProportionsScale: 0
   m_Children:
   - {fileID: 650895924422498853}
-  - {fileID: 7286737669997454074}
+  - {fileID: 2153976347676035158}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!136 &257176418051743703
@@ -234,7 +234,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::UltimaCinta.Audio.GhostAudioController
   ghostAgent: {fileID: 6013109044557537408}
   gameConfig: {fileID: 11400000, guid: e92c07202ef649e4cbdee783c5d9bbc5, type: 2}
---- !u!1001 &7103592992335365393
+--- !u!1001 &1904687764036628413
 PrefabInstance:
   m_ObjectHideFlags: 0
   serializedVersion: 2
@@ -294,6 +294,14 @@ PrefabInstance:
       propertyPath: m_Layer
       value: 8
       objectReference: {fileID: 0}
+    - target: {fileID: -6655670696647792143, guid: 157afde60458da54b9736c8e4b20b1d6, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: -5422265406179019859, guid: 157afde60458da54b9736c8e4b20b1d6, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
     - target: {fileID: -4661161240099727534, guid: 157afde60458da54b9736c8e4b20b1d6, type: 3}
       propertyPath: m_Layer
       value: 8
@@ -338,21 +346,21 @@ PrefabInstance:
       propertyPath: m_Layer
       value: 8
       objectReference: {fileID: 0}
+    - target: {fileID: 4979921553116288327, guid: 157afde60458da54b9736c8e4b20b1d6, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
     - target: {fileID: 5866666021909216657, guid: 157afde60458da54b9736c8e4b20b1d6, type: 3}
       propertyPath: m_Controller
       value: 
       objectReference: {fileID: 9100000, guid: aaad1092ec9ab6643ace4f935942a813, type: 2}
-    - target: {fileID: 7042566896776364467, guid: 157afde60458da54b9736c8e4b20b1d6, type: 3}
-      propertyPath: m_Layer
-      value: 8
-      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 157afde60458da54b9736c8e4b20b1d6, type: 3}
---- !u!4 &7286737669997454074 stripped
+--- !u!4 &2153976347676035158 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 157afde60458da54b9736c8e4b20b1d6, type: 3}
-  m_PrefabInstance: {fileID: 7103592992335365393}
+  m_PrefabInstance: {fileID: 1904687764036628413}
   m_PrefabAsset: {fileID: 0}

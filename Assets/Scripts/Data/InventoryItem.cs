@@ -17,6 +17,19 @@ namespace UltimaCinta.Data
             "KEY_BASEMENT" => "Llave del sótano",
             _ => displayName
         };
+        public string KeyInstruction => displayName switch
+        {
+            "KEY_UPPER" => "Pulsa E en la puerta de acceso al primer piso.",
+            "KEY_BASEMENT" => "Pulsa E en la puerta de acceso al sótano.",
+            _ => ""
+        };
+        public string MapLabel => kind switch
+        {
+            InventoryItemKind.CameraBattery => "batería",
+            InventoryItemKind.SanityPills => "pastillas de cordura",
+            InventoryItemKind.CameraTape => "cinta",
+            _ => Label
+        };
         public GameObject VisualPrefab => visualPrefab;
         public InventoryItemKind Kind => kind;
     }

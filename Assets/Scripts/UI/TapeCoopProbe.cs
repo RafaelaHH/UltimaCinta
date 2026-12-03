@@ -26,6 +26,8 @@ namespace UltimaCinta.UI
         private int reportedStage, fpsFrames, role = -1;
         private bool reviewing;
         private bool captureLogged;
+        private EncounterPhase? lastEncounter;
+        private HideoutInteractable refuge;
         private bool returnWarped;
         private GhostWorldController world;
 
@@ -46,6 +48,32 @@ namespace UltimaCinta.UI
             {
                 role = Array.IndexOf(team, local);
                 Debug.Log("[QA Cinta online] cuatro clientes, rol=" + role);
+            }
+            if (lastEncounter != world.Encounter)
+            {
+                lastEncounter = world.Encounter;
+                Debug.Log($"[QA Misiones online] rol={role} fase={world.Encounter}");
+            }
+            if (!world.Briefed)
+            {
+                if (role == 0) FindAnyObjectByType<VanMonitor>()?.Interact(local.gameObject);
+                return;
+            }
+            if (!world.JournalUnlocked)
+            {
+                if (role == 2 && world.Encounter <= EncounterPhase.Investigate)
+                {
+                    Warp(local, world.FavoriteRoom.transform.position);
+                    var lens = local.GetComponent<CameraResourceController>();
+                    if (world.Encounter == EncounterPhase.Investigate && !lens.NightVisionEnabled) lens.ToggleNightVision();
+                }
+                if (role == 3 && world.Encounter == EncounterPhase.Flee && !refuge)
+                {
+                    refuge = FindObjectsByType<HideoutInteractable>().First(h => !h.IsUnderBed);
+                    Warp(local, refuge.transform.position + Vector3.back);
+                    refuge.Interact(local.gameObject);
+                }
+                return;
             }
             if (world.TapeStage > reportedStage)
             {

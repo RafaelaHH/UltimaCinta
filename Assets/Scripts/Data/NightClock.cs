@@ -19,6 +19,7 @@ namespace UltimaCinta.Data
         [Networked] private int NetworkDisconnectedMask { get; set; }
         [Networked] private int NetworkDeadMask { get; set; }
         [Networked] private int Difficulty { get; set; }
+        public int PartyTier => _networkStarted && StateBufferIsValid ? Difficulty : 0;
         public Vector3 PartyFactors => _networkStarted && StateBufferIsValid && gameConfig
             ? gameConfig.PartyFactors(Difficulty, NetworkTotalPlayers - NetworkDeadPlayers)
             : Vector3.one;

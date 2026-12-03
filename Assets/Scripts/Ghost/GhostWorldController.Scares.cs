@@ -36,7 +36,7 @@ namespace UltimaCinta.Ghost
 
         private void TickNetworkScares()
         {
-            if (!gameConfig || favoriteRoomMarkers == null) return;
+            if (!Awakened || !gameConfig || favoriteRoomMarkers == null) return;
             if (!NextScare.IsRunning)
                 NextScare = TickTimer.CreateFromSeconds(Runner, gameConfig.quietScareInterval);
             if (!NextScare.Expired(Runner)) return;
@@ -113,7 +113,7 @@ namespace UltimaCinta.Ghost
                 _serial++;
                 _offlineEnds = Time.time + gameConfig.scareDuration;
             }
-            return Mathf.Lerp(gameConfig.quietScareInterval, gameConfig.intenseScareInterval, Mathf.Clamp01(intensity + Chapter / 28f));
+            return Mathf.Lerp(gameConfig.quietScareInterval, gameConfig.intenseScareInterval, Mathf.Clamp01(intensity + Anger + Chapter / 28f));
 
             void Consider(Vector3 position, float sanity, bool alone)
             {
@@ -146,6 +146,11 @@ namespace UltimaCinta.Ghost
             _books = FindDecor("librogrueso");
             _televisions = FindDecor("televisorviejo");
             _mirrors = FindDecor("espejoderecibidor");
+            foreach (var mirror in decor)
+                if ((mirror.name == "espejoderecibidor" || mirror.name == "Espejo de recibidor") &&
+                    !mirror.GetComponentInParent<EvidenceTerminal>() && !mirror.GetComponentInChildren<EvidenceTerminal>() &&
+                    !mirror.TryGetComponent<ArchiveMirror>(out _))
+                    mirror.gameObject.AddComponent<ArchiveMirror>();
             _bookOrigins = _books.Select(book => book ? book.position : Vector3.zero).ToArray();
             var tables = decor
                 .Where(t => t.name == "mesilladenoche" || t.name == "Cajonera de madera")
@@ -199,7 +204,7 @@ namespace UltimaCinta.Ghost
 
         private void UpdateScarePresentation()
         {
-            if (!gameConfig || !_clock || favoriteRoomMarkers == null || !CurrentType) return;
+            if (!Awakened || !gameConfig || !_clock || favoriteRoomMarkers == null || !CurrentType) return;
             if (ReadyToLeave) { EndScare(); return; }
             bool online = IsNetworkSession;
             if (!online && !_clock.HasEnded)
@@ -213,7 +218,7 @@ namespace UltimaCinta.Ghost
             {
                 for (int i = 0; i < _dishes.Length; i++)
                 {
-                    if (!_dishes[i] || ((broken ^ _appliedBroken) & broken & (1 << i)) == 0) continue;
+                    if (i >= 32 || !_dishes[i] || ((broken ^ _appliedBroken) & broken & (1 << i)) == 0) continue;
                     _dishes[i].gameObject.SetActive(false);
                     for (int shard = 0; shard < 4; shard++)
                     {

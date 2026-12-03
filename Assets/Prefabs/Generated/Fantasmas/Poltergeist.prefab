@@ -37,7 +37,7 @@ Transform:
   m_LocalScale: {x: 1, y: 1, z: 1}
   m_ConstrainProportionsScale: 0
   m_Children:
-  - {fileID: 5354926617982188117}
+  - {fileID: 8457171641839631351}
   m_Father: {fileID: 0}
   m_LocalEulerAnglesHint: {x: 0, y: 0, z: 0}
 --- !u!136 &7277634797813039383
@@ -202,7 +202,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::UltimaCinta.Audio.GhostAudioController
   ghostAgent: {fileID: 2107498000783003469}
   gameConfig: {fileID: 11400000, guid: e92c07202ef649e4cbdee783c5d9bbc5, type: 2}
---- !u!1001 &5609862386759622078
+--- !u!1001 &8275172663700675612
 PrefabInstance:
   m_ObjectHideFlags: 0
   serializedVersion: 2
@@ -278,7 +278,7 @@ PrefabInstance:
       propertyPath: m_Layer
       value: 8
       objectReference: {fileID: 0}
-    - target: {fileID: -1777741721666369144, guid: 6d253c24f0a19d744ab5be6556ad517a, type: 3}
+    - target: {fileID: -2393666343252400227, guid: 6d253c24f0a19d744ab5be6556ad517a, type: 3}
       propertyPath: m_Layer
       value: 8
       objectReference: {fileID: 0}
@@ -314,13 +314,21 @@ PrefabInstance:
       propertyPath: m_Controller
       value: 
       objectReference: {fileID: 9100000, guid: 4048a24eb06dae44f8dee7e272f979e7, type: 2}
+    - target: {fileID: 5906709908343885701, guid: 6d253c24f0a19d744ab5be6556ad517a, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
+    - target: {fileID: 7547208862431086084, guid: 6d253c24f0a19d744ab5be6556ad517a, type: 3}
+      propertyPath: m_Layer
+      value: 8
+      objectReference: {fileID: 0}
     m_RemovedComponents: []
     m_RemovedGameObjects: []
     m_AddedGameObjects: []
     m_AddedComponents: []
   m_SourcePrefab: {fileID: 100100000, guid: 6d253c24f0a19d744ab5be6556ad517a, type: 3}
---- !u!4 &5354926617982188117 stripped
+--- !u!4 &8457171641839631351 stripped
 Transform:
   m_CorrespondingSourceObject: {fileID: -8679921383154817045, guid: 6d253c24f0a19d744ab5be6556ad517a, type: 3}
-  m_PrefabInstance: {fileID: 5609862386759622078}
+  m_PrefabInstance: {fileID: 8275172663700675612}
   m_PrefabAsset: {fileID: 0}

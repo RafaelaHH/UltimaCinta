@@ -11,6 +11,7 @@ namespace UltimaCinta.Ghost
         private const float StandingHeight = 3f;
         private const float LevelTolerance = 0.5f;
         private readonly Bounds[] rooms;
+        private readonly Transform[] roomRoots;
 
         internal GhostIndoorMap(Scene scene)
         {
@@ -25,7 +26,13 @@ namespace UltimaCinta.Ghost
                 byRoom[room] = bounds;
             }
             rooms = new Bounds[byRoom.Count];
-            byRoom.Values.CopyTo(rooms, 0);
+            roomRoots = new Transform[rooms.Length];
+            int index = 0;
+            foreach (var pair in byRoom)
+            {
+                rooms[index] = pair.Value;
+                roomRoots[index++] = pair.Key;
+            }
         }
 
         internal bool Contains(Vector3 point) => rooms.Length == 0 || TryGetLevel(point, out _);
@@ -68,18 +75,28 @@ namespace UltimaCinta.Ghost
 
         private bool TryGetLevel(Vector3 point, out float level)
         {
+            var found = RoomAt(point, out level);
+            return found != null;
+        }
+
+        internal Transform RoomAt(Vector3 point) => RoomAt(point, out _);
+
+        private Transform RoomAt(Vector3 point, out float level)
+        {
             level = float.NegativeInfinity;
-            foreach (var room in rooms)
+            Transform found = null;
+            for (int i = 0; i < rooms.Length; i++)
             {
+                var room = rooms[i];
                 var min = room.min;
                 var max = room.max;
                 var floor = max.y;
                 if (point.x < min.x - BoundaryTolerance || point.x > max.x + BoundaryTolerance ||
                     point.z < min.z - BoundaryTolerance || point.z > max.z + BoundaryTolerance ||
                     point.y < floor - BoundaryTolerance || point.y > floor + StandingHeight + BoundaryTolerance) continue;
-                level = Mathf.Max(level, floor);
+                if (floor > level) { level = floor; found = roomRoots[i]; }
             }
-            return !float.IsNegativeInfinity(level);
+            return found;
         }
     }
 }

@@ -17,6 +17,9 @@ namespace UltimaCinta.Interaction
         private readonly RaycastHit[] _hitBuffer = new RaycastHit[32];
         private static readonly IComparer<RaycastHit> HitDistanceComparer = new RaycastHitDistanceComparer();
         private void OnGUI() => UltimaCinta.UI.FieldMessage.Draw(_prompt, .70f);
+        public int HeldLetter => isActiveAndEnabled && input && input.enabled && input.InteractHeld &&
+            Cursor.lockState == CursorLockMode.Locked && lastInteractable is ArchiveMechanism device && device && device.Ready
+            ? device.Symbol + 1 : 0;
         public float InteractionDistance => gameConfig != null ? gameConfig.InteractionReachMeters : 0f;
 
         public UltimaCinta.Ghost.EvidenceTerminal TargetStation => enabled ? lastInteractable as UltimaCinta.Ghost.EvidenceTerminal : null;

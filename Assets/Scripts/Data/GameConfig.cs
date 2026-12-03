@@ -7,6 +7,11 @@ namespace UltimaCinta.Data
         [SerializeField] private GameAtmosphereConfig atmosphere = new GameAtmosphereConfig();
         public GameAtmosphereConfig Atmosphere => atmosphere;
         [Header("Cooperativo · Difícil / Extremo / Pesadilla")]
+        [Min(.1f)] public float pairedHoldSeconds = 10f;
+        public Vector3 pairedRetrySeconds = new Vector3(15, 30, 45);
+        [Min(.1f)] public float archiveShotSeconds = 2.4f;
+        [Min(.1f)] public float archiveShotRest = 5f;
+        [Min(.1f)] public float archiveGhostDistance = 2.3f;
         public Vector3 coopSanity = new Vector3(1.25f, 1.5f, 2f);
         public Vector3 coopAutonomy = new Vector3(.85f, .65f, .45f);
         public Vector3 coopActivity = new Vector3(1.1f, 1.25f, 1.4f);
@@ -26,6 +31,18 @@ namespace UltimaCinta.Data
         [Header("Director de terror")]
         [SerializeField, Min(1f)] private float scareDoorRange = 3f;
         public float ScareDoorRange => scareDoorRange;
+        [Header("Primer encuentro")]
+        [Min(1)] public int roomsBeforeSignal = 3;
+        [Min(.1f)] public float investigationWarningSeconds = 2f;
+        [Min(.1f)] public float encounterFaceSeconds = .95f;
+        [Min(1f)] public float awakeningSeconds = 480f;
+        [Range(0, 1)] public float evidenceAngerWeight = .42f;
+        [Min(1f)] public float angerHuntRate = 2.1f;
+        [Min(1f)] public float angerHuntSpeed = 1.22f;
+        [Min(0f)] public float ritualSanityDrain = 3.2f;
+        [Min(0f)] public float wallTremorMeters = .045f;
+        [Min(0f)] public float wallTremorFrequency = 11f;
+
         [Min(2f)] public float quietScareInterval = 64f;
         [Min(2f)] public float intenseScareInterval = 21f;
         [Min(1f)] public float scareRoomRange = 12f;

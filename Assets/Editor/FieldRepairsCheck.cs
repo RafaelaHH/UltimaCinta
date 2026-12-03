@@ -52,6 +52,14 @@ namespace UltimaCinta.Editor
                     view = sanity.GetComponentsInChildren<Camera>().FirstOrDefault(c => c.enabled && !c.targetTexture);
                     if (!view) return;
                     VerifyProps();
+                    var desk = Object.FindObjectsByType<UltimaCinta.Interaction.PickupInteractable>()
+                        .Where(p => p.transform.parent && p.transform.parent.parent && p.transform.parent.parent.name=="G-EST").ToArray();
+                    var key = desk.Single(p => p.Item && p.Item.DisplayName=="KEY_UPPER");
+                    Check(key.Interact(sanity.gameObject) && key.RemainingStock==0, "La llave sigue en la cajonera");
+                    var remaining=desk.Where(p=>p.RemainingStock>0).Select(p=>p.Item.MapLabel).ToArray();
+                    Check(remaining.Contains("batería") && remaining.Contains("pastillas de cordura") &&
+                        !remaining.Contains(key.Item.MapLabel), "Marcadores incorrectos tras recoger la llave");
+                    Debug.Log("[QA Minimap] Llave recogida; permanecen batería y pastillas de cordura.");
                     var start = world.FindTapeSite(GhostEvidence.Apparition);
                     sanity.transform.position = start.transform.position + start.transform.forward;
                     var delta = typeof(SanityController).GetMethod("FieldSanityDrain", Private);

@@ -95,8 +95,17 @@ namespace UltimaCinta.Editor
             if(!animator) animator=rig.AddComponent<Animator>();
             animator.runtimeAnimatorController=controller;animator.applyRootMotion=false;
             foreach(var t in rig.GetComponentsInChildren<Transform>(true)) t.gameObject.layer=LayerMask.NameToLayer("Ghost");
-            var skin=rig.GetComponentInChildren<SkinnedMeshRenderer>();
-            if(!skin || skin.sharedMesh.vertexCount>5000 || skin.sharedMaterials.Any(m=>!m || m.shader.name!="Universal Render Pipeline/Lit"))
+            var skins = rig.GetComponentsInChildren<SkinnedMeshRenderer>(true);
+            var skin = skins.OrderByDescending(r => r.sharedMesh.vertexCount).FirstOrDefault();
+            if (skins.Length == 3 && !rig.GetComponentInChildren<LODGroup>(true))
+            {
+                var sorted = skins.OrderBy(r => r.name, StringComparer.Ordinal).ToArray();
+                var group = rig.AddComponent<LODGroup>();
+                group.SetLODs(new[] { new LOD(.30f, new Renderer[]{sorted[0]}),
+                    new LOD(.12f, new Renderer[]{sorted[1]}), new LOD(.006f, new Renderer[]{sorted[2]}) });
+                group.RecalculateBounds();
+            }
+            if(!skin || skin.sharedMesh.GetIndexCount(0)/3>5500 || skin.sharedMaterials.Any(m=>!m || m.shader.name!="Universal Render Pipeline/Lit"))
                 throw new InvalidOperationException("Piel o materiales incompatibles: "+name);
             var restHeight=skin.bounds.size.y;
             if(restHeight<1f || restHeight>3f) throw new InvalidOperationException($"{name} mide {restHeight:F2} m en reposo.");
@@ -104,7 +113,7 @@ namespace UltimaCinta.Editor
             var sample=new Mesh();
             try
             {
-                var previewSkin=preview.GetComponentInChildren<SkinnedMeshRenderer>();
+                var previewSkin=preview.GetComponentsInChildren<SkinnedMeshRenderer>(true).Single(r=>r.name==skin.name);
                 Vector3[] Pose(string label)
                 {
                     var c=clips.Single(a=>a.name==label);

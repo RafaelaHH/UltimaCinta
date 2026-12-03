@@ -48,7 +48,12 @@ namespace UltimaCinta.Ghost
         private float _nextRitualSummon;
         private NightClock _clock;
         private GhostIndoorMap _indoorMap;
-        private void Awake() => _clock = FindAnyObjectByType<NightClock>();
+        private void Awake()
+        {
+            _clock = FindAnyObjectByType<NightClock>();
+            localRitual = FindAnyObjectByType<RitualController>();
+            if (UsesTapeInvestigation) gameObject.AddComponent<MansionFractures>().Initialize(this);
+        }
         private GhostType _localType;
         private GhostRoomMarker _localFavoriteRoom;
         private float _localAggression;
@@ -129,6 +134,8 @@ namespace UltimaCinta.Ghost
             if (clock != null && !clock.HasEnded)
             {
                 TickPossession();
+                TickPairs();
+                TickEncounter();
                 TickFootageOnline();
                 if (!ReadyToLeave) TickNetworkScares();
                 if (!Possessed && !ReadyToLeave) BeginRitual();
@@ -143,12 +150,18 @@ namespace UltimaCinta.Ghost
 
         private void Update()
         {
+            if (!IsNetworkSession && _clock && !_clock.HasEnded) TickEncounter();
             UpdateFootage();
             UpdateScarePresentation();
             InitializeRegisteredAgent();
             if (IsNetworkSession && !HasStateAuthority) return;
             if (IsNetworkSession && (!ModeDrawn || Possessed)) return;
-            if (ReadyToLeave || _activated || FavoriteRoom == null || gameConfig == null) return;
+            if (!Awakened || ReadyToLeave || _activated || FavoriteRoom == null || gameConfig == null) return;
+            if (UsesTapeInvestigation)
+            {
+                ActivateAtFavoriteRoom();
+                return;
+            }
             _playerRefreshTimer -= Time.deltaTime;
             if (_playerRefreshTimer <= 0f)
             {

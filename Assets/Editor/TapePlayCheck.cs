@@ -43,6 +43,7 @@ namespace UltimaCinta.Editor
                 var world = Object.FindAnyObjectByType<GhostWorldController>();
                 var inventory = Object.FindAnyObjectByType<PlayerInventory>();
                 if (!world || !world.CurrentType || !inventory || !inventory.HasJournal) return;
+                if (!MissionPlayCheck.Advance(world, inventory)) return;
                 Verify(world, inventory);
                 Finish(0);
             }

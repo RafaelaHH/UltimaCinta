@@ -23,6 +23,7 @@ namespace UltimaCinta.Ghost
             get
             {
                 if (ReadPages != 7) return "Busca las tres notas. Al reunirlas podrás usar sus transmisores.";
+                if (PairsPending) return PairHint;
                 if (Echo >= 4) return "Ambos circuitos responden. Consulta el orden de los sellos en el diario.";
                 if (Echo % 2 == 0) return (Echo == 0 ? "Telégrafo: llama desde " : "Caja de retorno: llama desde ") +
                     ArchiveInscription.Symbols[EchoStation(Echo)] + ".";
@@ -43,7 +44,7 @@ namespace UltimaCinta.Ghost
 
         private void ApplySignal(int station, int expected, PlayerRef actor)
         {
-            if (Echo != expected || ReadPages != 7 || Echo >= 4 || station != EchoStation(Echo)) return;
+            if (PairsPending || Echo != expected || ReadPages != 7 || Echo >= 4 || station != EchoStation(Echo)) return;
             if (!IsNetworkSession) { localEcho++; return; }
             int living = 0;
             bool present = false;
@@ -60,20 +61,27 @@ namespace UltimaCinta.Ghost
         }
 
         private static readonly string[][] Letters = {
-            new[] { "El jardinero dejó barro en la almohada. Encontramos sus botas junto al pozo.",
-                "Sellamos la trampilla. Por la noche arrastró la silla desde abajo.", "En el barro de hoy solo hay marcas de codos." },
-            new[] { "El huésped cenaba de espaldas a los espejos. Siempre pedía poner un sitio más.",
-                "Anoche dejó mi servilleta en aquel sitio. Tenía bordadas mis iniciales.",
-                "Lo veo esperar en el pasillo. Cada vez que bajo la mirada está una puerta más cerca." },
-            new[] { "Inés escondía las cucharas. Nos daba tres golpes para que empezara el juego.",
-                "Después del entierro contamos dos golpes. Mi hermano dio el tercero.",
-                "Ya no encontramos a mi hermano. Ahora dos niños esconden las cucharas." },
-            new[] { "El niño se durmió antes de que acabara la canción. Su madre siguió meciendo la cuna.",
-                "Vaciaron el cuarto. Desde el pasillo todavía se oye crujir la madera.",
-                "Me acerqué al llanto con una vela. Se cubrió la cara con las dos manos." }
+            new[] { "Clara, hoy planté los lirios que te gustan. Dejé mis botas junto al pozo para no manchar la cocina. — Tomás",
+                "Hermana, se hundió el brocal mientras Tomás bajaba a buscar el cubo. Lo oímos pedir cuerda hasta la madrugada.",
+                "Sacamos a Tomás ahogado. Anoche volví a lavar dos huellas de codos del borde de nuestra cama. — Clara" },
+            new[] { "Elías, he guardado tu sitio a la mesa. El médico dice que mañana podrás dejar el cuarto oscuro. — Ada",
+                "Querida Ada, otra sábana manchada. Tapa el espejo del comedor. Quiero que recuerdes mi cara como era.",
+                "Elías murió al desangrarse antes del alba. Hoy su servilleta estaba tibia y la silla, vuelta hacia mi puerta." },
+            new[] { "Mamá, escondí las cucharas. Da tres golpes cuando quieras que empiece la búsqueda. — Inés",
+                "Hermana, nadie oyó caer el aparador durante la tormenta. Cuando lo levantamos, Inés ya no respiraba.",
+                "Hoy sonaron dos golpes en el cajón. Mi hijo dio el tercero. Ahora faltan dos cucharas. — Adela" },
+            new[] { "Mateo ya reconoce mi canción. Agarra mi dedo entre los barrotes y espera a que empiece otra vez. — Julia",
+                "Querida Julia, sube la cuna esta noche. El humo de la estufa se queda abajo cuando cierran las ventanas.",
+                "El médico escribió asfixia por humo. Saqué la cuna vacía. Aún tengo que cantarle desde la puerta. — Julia" }
         };
 
-        public static string Dossier(GhostType ghost) => Letters[(int)ghost.SoundProfile][0] + " " + Letters[(int)ghost.SoundProfile][1];
+        public static string Dossier(GhostType ghost) => ghost.SoundProfile switch
+        {
+            GhostSoundProfile.Ghoul => "Avanza a ras de suelo. Desde el pasillo se oye el roce de sus codos. El ruido de unos pasos basta para que cambie de rumbo.",
+            GhostSoundProfile.Vampire => "Espera al otro lado de las habitaciones iluminadas. En la oscuridad se acerca y la batería de la cámara cae deprisa.",
+            GhostSoundProfile.Poltergeist => "Su llegada se reconoce por los objetos que cambian de sitio. Golpea deprisa y suele volver antes de que la casa se calme.",
+            _ => "Su silueta atraviesa los tabiques interiores. Puede aparecer junto a quien investiga sin hacer crujir una sola tabla."
+        };
 
         public string Letter(int symbol) => CurrentType ? Letters[(int)CurrentType.SoundProfile][symbol] : "";
     }

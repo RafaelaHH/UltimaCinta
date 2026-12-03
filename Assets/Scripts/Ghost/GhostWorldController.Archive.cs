@@ -100,7 +100,7 @@ namespace UltimaCinta.Ghost
         }
         public void TouchArchive(int symbol, bool seal)
         {
-            if ((uint)symbol >= 3 || Seals >= 3) return;
+            if (!Awakened || (uint)symbol >= 3 || Seals >= 3) return;
             if (IsNetworkSession)
             {
                 if (HasStateAuthority) ApplyArchive(symbol, seal, Seals);
@@ -112,14 +112,14 @@ namespace UltimaCinta.Ghost
         private void RPC_Archive(int symbol, NetworkBool seal, int expected) => ApplyArchive(symbol, seal, expected);
         private void ApplyArchive(int symbol, bool seal, int expected)
         {
-            if ((uint)symbol >= 3 || Seals >= 3) return;
+            if (!Awakened || (uint)symbol >= 3 || Seals >= 3) return;
             if (!seal)
             {
                 if (IsNetworkSession) ArchiveRead |= 1 << symbol;
                 else localRead |= 1 << symbol;
                 return;
             }
-            if (ReadPages != 7 || !Tuned || expected != Seals) return;
+            if (PairsPending || ReadPages != 7 || !Tuned || expected != Seals) return;
             int next = ArchiveSymbol(Reversed ? 2 - Seals : Seals) == symbol ? Seals + 1 : 0;
             if (IsNetworkSession) ArchiveProgress = next;
             else localProgress = next;

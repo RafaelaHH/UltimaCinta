@@ -169,6 +169,7 @@ namespace UltimaCinta.Interaction
 
             occupant = interactor;
             interactor.GetComponent<NetworkPlayerAvatar>()?.SetHidden(true);
+            interactor.GetComponent<UltimaCinta.Ghost.GhostJournal>()?.ReportShelter();
             enteredFrame = Time.frameCount;
             exitArmed = false;
             SetRenderers(interactor.GetComponentsInChildren<Renderer>(true), occupantRenderers, false);

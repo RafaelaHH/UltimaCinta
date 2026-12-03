@@ -10,7 +10,7 @@ namespace UltimaCinta.Ghost
     public sealed class GhostJournal : MonoBehaviour
     {
         private enum JournalSection { Tareas, Evidencias, Fantasmas, Ritual, Equipo, Notas, Cartas, Controles }
-        private static readonly string[] SectionLabels = { "TAREAS", "EVIDENCIAS", "FANTASMAS", "RITUAL", "EQUIPO", "NOTAS", "CARTAS", "CONTROLES" };
+        private static readonly string[] SectionLabels = { "MISIONES", "EVIDENCIAS", "FANTASMAS", "RITUAL", "EQUIPO", "NOTAS", "CARTAS", "CONTROLES" };
         private static readonly GhostEvidence[] AllEvidence = (GhostEvidence[])System.Enum.GetValues(typeof(GhostEvidence));
 
         [SerializeField] private GhostType[] catalog = new GhostType[0];
@@ -21,6 +21,7 @@ namespace UltimaCinta.Ghost
         private readonly string[] _testimonyLocations = { "comedor", "estudio", "biblioteca" };
         private JournalSection _section;
         private bool _open;
+        private UltimaCinta.UI.TapeObjectives objectives;
         private bool _movementWasEnabled;
         private bool _lookWasEnabled;
         private bool _interactionWasEnabled;
@@ -42,6 +43,8 @@ namespace UltimaCinta.Ghost
         }
         public IReadOnlyCollection<GhostEvidence> MarkedEvidence => _marked;
 
+        internal void ReportShelter() => _sharedWorld?.EnterSoloShelter();
+
         private void Update()
         {
             if (_sharedWorld == null) _sharedWorld = FindAnyObjectByType<GhostWorldController>();
@@ -62,7 +65,7 @@ namespace UltimaCinta.Ghost
             _interaction = GetComponent<UltimaCinta.Interaction.PlayerInteractionController>();
             _inventory = GetComponent<UltimaCinta.Player.PlayerInventory>();
             _sharedWorld = FindAnyObjectByType<GhostWorldController>();
-            gameObject.AddComponent<UltimaCinta.UI.TapeObjectives>();
+            objectives = gameObject.AddComponent<UltimaCinta.UI.TapeObjectives>();
         }
 
         public bool OpenFromVan()
@@ -167,10 +170,15 @@ namespace UltimaCinta.Ghost
 
         private void DrawNavigation(Rect area, Color ink)
         {
+            int row = 0;
             for (var index = 0; index < SectionLabels.Length; index++)
             {
                 var section = (JournalSection)index;
-                var button = new Rect(area.x, area.y + index * 52f, area.width, 42f);
+                if ((!_sharedWorld || !_sharedWorld.JournalUnlocked) && section != JournalSection.Tareas && section != JournalSection.Controles) continue;
+                if (_sharedWorld && _sharedWorld.UsesTapeInvestigation &&
+                    ((section == JournalSection.Cartas && _sharedWorld.TapeStage < 3 && !_sharedWorld.Possessed) ||
+                     (section == JournalSection.Ritual && _sharedWorld.Seals < 3))) continue;
+                var button = new Rect(area.x, area.y + row++ * 52f, area.width, 42f);
                 var style = new GUIStyle(GUI.skin.button) { fontSize = 15, fontStyle = _section == section ? FontStyle.Bold : FontStyle.Normal };
                 var tabColor = GUI.color;
                 GUI.color = _section == section ? new Color(0.65f, 0.51f, 0.32f) : new Color(0.78f, 0.70f, 0.53f);
@@ -221,37 +229,63 @@ namespace UltimaCinta.Ghost
 
         private void DrawTasks(Rect area, Color ink)
         {
+            if (!_sharedWorld || !_sharedWorld.JournalUnlocked)
+            {
+                DrawSectionTitle(area, "Misiones", "La llegada", ink);
+                DrawCallout(new Rect(area.x + 14, area.y + 80, area.width - 28, 82),
+                    objectives ? objectives.IntroObjective : "Explora la casa.", ink);
+                return;
+            }
             DrawSectionTitle(area, "La última grabación", _sharedWorld ? $"Cinta {_sharedWorld.Chapter + 1}/8 · {_sharedWorld.ChapterTitle}" : "Reconstruid el mensaje de la familia.", ink);
             if (!_sharedWorld) return;
+            DrawCallout(new Rect(area.x + 14, area.y + 80, area.width - 28, 100),
+                objectives ? objectives.CurrentObjective : "Consulta el monitor de la camioneta.", ink);
+            if (_sharedWorld.ReadPages == 7 && !_sharedWorld.PairsPending && _sharedWorld.Seals < 3)
+                DrawArchiveNote(new Rect(area.x + 14, area.y + 192, area.width - 28, area.height - 196), ink);
+        }
+
+        private void DrawArchiveNote(Rect area, Color ink)
+        {
+            GUI.Label(new Rect(area.x, area.y, area.width, 30), "Nota de la galería", SectionStyle(ink));
+            float y = area.y + 34;
             var style = BodyStyle(ink);
-            float y = area.y + 80f;
-            Row("Grabar [R] mientras se mide en las estaciones de la casa.", _sharedWorld.TapeStage >= 1);
-            Row("Rebobinar en la camioneta y buscar la pieza que revela la cinta.", _sharedWorld.TapeStage >= 3);
-            for (int i = 0; i < 3; i++)
+            void Line(string text)
             {
-                bool read = (_sharedWorld.ReadPages & (1 << i)) != 0;
-                Row("Leer inscripción · " + _testimonyLocations[i] + (read ? $" · {ArchiveInscription.Symbols[i]}: {_sharedWorld.Testimony(i)}" : ""), read);
+                float height = style.CalcHeight(new GUIContent(text), area.width);
+                GUI.Label(new Rect(area.x, y, area.width, height), text, style);
+                y += height + 3;
             }
-            Row($"Galería · sintonizar canales y {(_sharedWorld.Reversed ? "rebobinar 3–1" : "reproducir 1–3")} ({_sharedWorld.Seals}/3)", _sharedWorld.Seals == 3);
-            if (_sharedWorld.RequiredEvidence > 0)
-                Row($"Documentar {_sharedWorld.RequiredEvidence} evidencias correspondientes al sospechoso", _marked.Count >= _sharedWorld.RequiredEvidence);
-            Row("Opcional · Telégrafo y caja de retorno. Instrucciones en Cartas.", _sharedWorld.Echo >= 4);
-            Row("Medir en los lugares de EVIDENCIAS y señalar al sospechoso en FANTASMAS", SelectedGhost != null);
-            Row($"Llevar tres ofrendas y encender las velas ({_sharedWorld.RitualLitCandles}/3)", _sharedWorld.RitualLitCandles == 3);
-            void Row(string text, bool done)
+            if (_sharedWorld.HasTuningDesk)
             {
-                GUI.Label(new Rect(area.x + 12, y, area.width - 18, 36), (done ? "[x] " : "[ ] ") + text, style);
-                y += 38;
+                Line("Apunta a la rueda que hay encima de cada sello. Pulsa E para avanzar una posición por toque.");
+                for (int channel = 0; channel < 3; channel++)
+                {
+                    int actual = _sharedWorld.Dial(channel);
+                    int target = _sharedWorld.Frequency(channel);
+                    string instruction = actual == target ? "Listo" : $"Gira hasta {target}";
+                    Line($"Canal {channel + 1} · {ArchiveInscription.Symbols[channel]} · Posición {actual} · {instruction}");
+                }
             }
+            int seals = _sharedWorld.Seals;
+            int SymbolAt(int step) => _sharedWorld.ArchiveSymbol(_sharedWorld.Reversed ? 2 - step : step);
+            string NameAt(int step) => ArchiveInscription.Symbols[SymbolAt(step)];
+            Line($"Orden de los sellos: {NameAt(0)} → {NameAt(1)} → {NameAt(2)}.");
+            Line(_sharedWorld.Tuned ? $"Apunta al sello {NameAt(seals)} y pulsa E. Sellos colocados: {seals}/3." :
+                "Cuando los tres canales indiquen «Listo», apunta a cada sello y pulsa E en el orden anotado.");
         }
 
         private void DrawEvidenceSection(Rect area, Color ink)
         {
-            DrawSectionTitle(area, "Evidencias", "Lleva el instrumento al lugar indicado. Apunta al objeto y pulsa E o Q.", ink);
+            DrawSectionTitle(area, "Evidencias", "Pulsa R para grabar. Sigue el punto azul, apunta al objeto y pulsa E para medir con REC activo.", ink);
             var lineStyle = BodyStyle(ink);
             var y = area.y + 80f;
+            int seen = _sharedWorld ? _sharedWorld.MarkedEvidenceMask | _sharedWorld.ExcludedMask : 0;
+            int next = 0;
+            while (next < AllEvidence.Length && (seen & (1 << next)) != 0) next++;
             foreach (var evidence in AllEvidence)
             {
+                if (_sharedWorld && _sharedWorld.UsesTapeInvestigation && (int)evidence != next &&
+                    (seen & (1 << (int)evidence)) == 0) continue;
                 bool excluded = _sharedWorld && (_sharedWorld.ExcludedMask & (1 << (int)evidence)) != 0;
                 string state = _marked.Contains(evidence) ? "Confirmada" : excluded ? "Descartada" : "Sin medir";
                 GUI.Label(new Rect(area.x + 14, y, area.width - 28, 20), state + " · " + EvidenceLabel(evidence), lineStyle);
@@ -278,14 +312,22 @@ namespace UltimaCinta.Ghost
                     _viewedDossier = ghost;
                 y += 34;
             }
-            var profile = _viewedDossier ? _viewedDossier : SelectedGhost;
+            var profile = _viewedDossier ? _viewedDossier : SelectedGhost ? SelectedGhost : catalog.FirstOrDefault();
             if (!profile) return;
             style.wordWrap = true;
-            GUI.Label(new Rect(area.x + 14, y, area.width - 28, 30), profile.DisplayName, SectionStyle(ink));
+            var photo = new Rect(area.x + 14, y, 127, 127);
+            bool revealed = _sharedWorld && profile == _sharedWorld.CurrentType &&
+                (_sharedWorld.RitualFury || _sharedWorld.RitualVictory || _sharedWorld.RitualWave > 0 ||
+                 (_sharedWorld.ReadyToLeave && !_sharedWorld.Possessed));
+            var image = revealed ? profile.Portrait : profile.Silhouette;
+            if (image) GUI.DrawTexture(photo, image, ScaleMode.ScaleToFit);
+            float left = photo.xMax + 14f;
+            float width = area.xMax - left - 14f;
+            GUI.Label(new Rect(left, y, width, 30), profile.DisplayName, SectionStyle(ink));
             y += 32;
-            GUI.Label(new Rect(area.x + 14, y, area.width - 28, 62), GhostWorldController.Dossier(profile), style);
+            GUI.Label(new Rect(left, y, width, 62), GhostWorldController.Dossier(profile), style);
             y += 65;
-            GUI.Label(new Rect(area.x + 14, y, area.width - 28, 45), "Huellas habituales · " + string.Join(" / ", profile.Evidences.Select(EvidenceLabel)), style);
+            GUI.Label(new Rect(left, y, width, 45), "Huellas habituales · " + string.Join(" / ", profile.Evidences.Select(EvidenceLabel)), style);
             if (Matches(profile) && GUI.Button(new Rect(area.x + 14, y + 48, area.width - 28, 34), "Señalar a " + profile.DisplayName + " como sospechoso"))
                 SelectedGhost = profile;
         }
@@ -484,7 +526,7 @@ namespace UltimaCinta.Ghost
             return true;
         }
 
-        private bool HasJournal() => _inventory != null && _inventory.HasJournal;
+        private bool HasJournal() => (_sharedWorld && _sharedWorld.UsesTapeInvestigation) || (_inventory && _inventory.HasJournal);
 
         private static string EvidenceLabel(GhostEvidence evidence) => evidence switch
         {
