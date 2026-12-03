@@ -14,7 +14,16 @@ namespace UltimaCinta.CameraSystem
                 GUI.DrawTexture(new Rect(0f, 0f, Screen.width, Screen.height), Texture2D.whiteTexture);
                 GUI.color = Color.white;
             }
-            if (resources == null || !resources.IsPowered) { GUI.Label(new Rect(24, 24, 440, 32), "CAMCORDER NO EQUIPADA · Recógela en la camioneta"); return; }
+            if (resources == null) return;
+            if (!resources.IsPowered)
+            {
+                GUI.color = new Color(1f, .73f, .44f);
+                GUI.Label(new Rect(24, 39, 420, 27), resources.BatteryDepleted ? "SIN PILA · Equipa una batería y pulsa Q" :
+                    resources.TapeNormalized <= 0 ? "SIN CINTA · Equipa una cinta y pulsa Q" : "CÁMARA APAGADA");
+                GUI.color = Color.white;
+                GUI.Label(new Rect(24, 67, 260, 24), $"BATERÍA {resources.BatteryNormalized:P0}   /   CINTA {resources.TapeNormalized:P0}");
+                return;
+            }
             GUI.color = Color.white;
             if (resources.IsRecording)
             {

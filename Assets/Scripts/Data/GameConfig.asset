@@ -112,8 +112,7 @@ MonoBehaviour:
   ghostHearingRange: 14
   ghostSanityDrainPerSecond: 0.3
   sanityDarknessDrainPerSecond: 0.13
-  sanityLightRecoveryPerSecond: 0.08
-  sanityCompanionRecoveryPerSecond: 0.04
+  emptyCameraSanityDrainPerSecond: 0.35
   hallucinationSanityThreshold: 40
   extendedDetectionSanityThreshold: 15
   hallucinationIntervalSeconds: 24
@@ -121,7 +120,6 @@ MonoBehaviour:
   ghostTargetRefreshSeconds: 0.5
   sanityLightRefreshSeconds: 1
   sanityCompanionRange: 8
-  sanityPlayerRefreshSeconds: 1
   playerNoiseIntervalSeconds: 0.8
   playerWalkNoiseLoudness: 0.8
   playerRunNoiseLoudness: 1.5

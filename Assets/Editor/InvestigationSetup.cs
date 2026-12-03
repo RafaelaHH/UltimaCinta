@@ -30,9 +30,13 @@ namespace UltimaCinta.Editor
                 var anchor = roomRoot.GetComponentsInChildren<Transform>(true).FirstOrDefault(t =>
                     t.name.IndexOf(prop, StringComparison.OrdinalIgnoreCase) >= 0);
                 if (!anchor) throw new InvalidOperationException(room + " necesita " + prop);
-                var renderers = anchor.GetComponentsInChildren<Renderer>();
-                var bounds = renderers.First().bounds;
-                foreach (var r in renderers) bounds.Encapsulate(r.bounds);
+                var floor = roomRoot.Find("Floor").GetComponent<Collider>().bounds;
+                if (evidence == GhostEvidence.Apparition || evidence == GhostEvidence.FreezingTemperature)
+                {
+                    PlaceVisibleWallProp(terminal, anchor, floor, evidence == GhostEvidence.Apparition);
+                    return;
+                }
+                var bounds = VisibleBounds(anchor);
                 var toward = roomRoot.Find("Floor").GetComponent<Collider>().bounds.center - bounds.center;
                 toward.y = 0;
                 var point = bounds.ClosestPoint(bounds.center + toward.normalized * bounds.size.magnitude);
@@ -69,6 +73,45 @@ namespace UltimaCinta.Editor
             if (terminals.Count(t => t.gameObject.activeInHierarchy) != 5) throw new InvalidOperationException("Faltan estaciones activas.");
             EditorSceneManager.MarkSceneDirty(scene);
             if (!EditorSceneManager.SaveScene(scene)) throw new InvalidOperationException("Error guardando mansión.");
+        }
+
+        private static Bounds VisibleBounds(Transform anchor)
+        {
+            var renderers = anchor.GetComponentsInChildren<Renderer>();
+            if (renderers.Length == 0) throw new InvalidOperationException(anchor.name + " no tiene malla visible.");
+            var bounds = renderers[0].bounds;
+            foreach (var renderer in renderers) bounds.Encapsulate(renderer.bounds);
+            return bounds;
+        }
+
+        private static void PlaceVisibleWallProp(EvidenceTerminal terminal, Transform anchor, Bounds floor, bool mirror)
+        {
+            var inward = mirror ? Vector3.left : Vector3.right;
+            anchor.rotation = Quaternion.LookRotation(inward);
+            var bounds = VisibleBounds(anchor);
+            float height = mirror ? 1.20f : .48f;
+            if (bounds.size.y > Mathf.Epsilon && bounds.size.y < height)
+            {
+                anchor.localScale *= height / bounds.size.y;
+                bounds = VisibleBounds(anchor);
+            }
+            float wall = mirror ? floor.max.x : floor.min.x;
+            float x = wall + inward.x * (bounds.extents.x + (mirror ? .32f : .22f));
+            float y = mirror ? floor.max.y + bounds.extents.y + .02f : floor.max.y + 1.45f;
+            var target = new Vector3(x, y, bounds.center.z);
+            anchor.position += target - bounds.center;
+            bounds = VisibleBounds(anchor);
+            var hitCenter = bounds.center + inward * (bounds.extents.x + .05f);
+            if (mirror) hitCenter.y = Mathf.Lerp(bounds.min.y, bounds.max.y, .62f);
+            terminal.transform.SetPositionAndRotation(hitCenter, Quaternion.LookRotation(inward));
+            if (terminal.TryGetComponent<SphereCollider>(out var old)) Object.DestroyImmediate(old);
+            if (!terminal.TryGetComponent<BoxCollider>(out var hitbox))
+                hitbox = terminal.gameObject.AddComponent<BoxCollider>();
+            hitbox.isTrigger = true;
+            hitbox.size = new Vector3(Mathf.Max(.38f, bounds.size.z), Mathf.Max(.38f, bounds.size.y * .76f), .27f);
+            EditorUtility.SetDirty(anchor);
+            EditorUtility.SetDirty(terminal);
+            Debug.Log($"[Investigación] {anchor.name} recolocado en {bounds.center}, tamaño {bounds.size}.");
         }
     }
 }

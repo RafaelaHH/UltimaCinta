@@ -131,6 +131,13 @@ namespace UltimaCinta.Editor
             BuildWindows(true, true, "Builds/V2-11-Rebobinado-QA/UltimaCinta.exe");
         }
 
+        public static void BuildFieldRepairs()
+        {
+            InvestigationSetup.Prepare();
+            PrepareTapeMaterials();
+            BuildWindows(true, false, "Builds/V2-12-Rebobinado/UltimaCinta.exe");
+        }
+
         public static void BuildRebobinadoDistribution()
         {
             BuildRebobinado();

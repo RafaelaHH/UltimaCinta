@@ -30,6 +30,7 @@ namespace UltimaCinta.CameraSystem
             return playerCamera && IsRecording;
         }
         public bool IsPowered => _powered;
+        public bool BatteryDepleted => _inventory && _inventory.HasCamcorder && _batteryMinutes <= 0f;
         public float CurrentFieldOfView => playerCamera != null ? playerCamera.fieldOfView : gameConfig.CameraFieldOfView;
         public bool NightVisionEnabled => _nightVision;
         private void Awake()
@@ -71,6 +72,8 @@ namespace UltimaCinta.CameraSystem
         {
             if (gameConfig == null) return;
             _batteryMinutes = gameConfig.BatteryDurationMinutes * Mathf.Clamp01(normalized);
+            _powered = _inventory && _inventory.HasCamcorder && _batteryMinutes > 0f && _tapeMinutes > 0f;
+            if (!_powered) _nightVision = false;
             ResourcesChanged?.Invoke();
         }
         public void DebugSetTapeNormalized(float normalized)

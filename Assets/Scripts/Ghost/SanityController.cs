@@ -16,8 +16,8 @@ namespace UltimaCinta.Ghost
         private string _hallucination;
         private Light[] _nearbyLights = System.Array.Empty<Light>();
         private float _lightRefreshTimer;
-        private float _playerRefreshTimer;
-        private UltimaCinta.Player.FirstPersonMovementController[] _players = System.Array.Empty<UltimaCinta.Player.FirstPersonMovementController>();
+        private UltimaCinta.CameraSystem.CameraResourceController _cameraResources;
+        private GhostWorldController _world;
         private GhostAgent _ghost;
         private float _ghostRefreshTimer;
         private float _whisperTimer;
@@ -53,7 +53,8 @@ namespace UltimaCinta.Ghost
             if (_breathingClip == null) _breathingClip = CreateBreathingClip();
             _breathingAudio.clip = _breathingClip;
             _nearbyLights = FindObjectsByType<Light>(FindObjectsSortMode.None);
-            _players = FindObjectsByType<UltimaCinta.Player.FirstPersonMovementController>(FindObjectsSortMode.None);
+            _cameraResources = GetComponent<UltimaCinta.CameraSystem.CameraResourceController>();
+            _world = FindAnyObjectByType<GhostWorldController>();
             _ghost = FindFirstObjectByType<GhostAgent>();
         }
 
@@ -89,15 +90,7 @@ namespace UltimaCinta.Ghost
                 if (light != null && light.enabled && light.intensity > 0f &&
                     Vector3.Distance(light.transform.position, transform.position) < gameConfig.GhostInterferenceRange)
                 { lit = true; break; }
-            if (lit) currentSanity += gameConfig.SanityLightRecoveryPerSecond * Time.deltaTime;
-            else currentSanity -= gameConfig.SanityDarknessDrainPerSecond * Time.deltaTime;
-            _playerRefreshTimer -= Time.deltaTime;
-            if (_playerRefreshTimer <= 0f)
-            {
-                _players = FindObjectsByType<UltimaCinta.Player.FirstPersonMovementController>(FindObjectsSortMode.None);
-                _playerRefreshTimer = gameConfig.SanityPlayerRefreshSeconds;
-            }
-            if (CountNearbyPlayers() > 1) currentSanity += gameConfig.SanityCompanionRecoveryPerSecond * Time.deltaTime;
+            currentSanity -= FieldSanityDrain(lit) * Time.deltaTime;
             currentSanity = Mathf.Clamp(currentSanity, 0f, gameConfig.MaximumSanity);
 
             var atZero = currentSanity <= 0.01f;
@@ -312,17 +305,18 @@ namespace UltimaCinta.Ghost
             spectator.enabled = true;
         }
 
-        private int CountNearbyPlayers()
+        private float FieldSanityDrain(bool lit)
         {
-            var count = 0;
-            foreach (var player in _players)
-                if (player != null && Vector3.Distance(transform.position, player.transform.position) <= gameConfig.SanityCompanionRange) count++;
-            return count;
+            float drain = lit ? 0f : gameConfig.SanityDarknessDrainPerSecond;
+            if (_cameraResources && _cameraResources.BatteryDepleted && _world && !_world.ReadyToLeave &&
+                _world.IndoorMap.Contains(transform.position))
+                drain += gameConfig.EmptyCameraSanityDrainPerSecond;
+            return drain;
         }
 
         private void OnGUI()
         {
-            if (gameConfig == null) return;
+            if (gameConfig == null || _dead) return;
             var atZero = currentSanity <= 0.01f;
             if (atZero)
             {
@@ -337,7 +331,7 @@ namespace UltimaCinta.Ghost
                 fontStyle = FontStyle.Bold,
                 normal = { textColor = atZero ? new Color(1f, 0.18f, 0.18f) : Color.white }
             };
-            GUI.Label(new Rect(Screen.width - 244f, 18f, 220f, 30f), $"CORDURA {currentSanity:0}", sanityStyle);
+            GUI.Label(new Rect(Screen.width - 279f, 18f, 145f, 30f), $"CORDURA {currentSanity:0}", sanityStyle);
             if (_hallucinationDisplayTimer > 0f && !string.IsNullOrEmpty(_hallucination))
             {
                 GUI.color = new Color(1f, 0.86f, 0.86f, Mathf.Clamp01(_hallucinationDisplayTimer));

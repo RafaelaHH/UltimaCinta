@@ -6,6 +6,14 @@ Fuente: `Docs/PLAN_MEJORAS_V2.md`. Todas las tareas V2 empiezan pendientes: este
 
 Estados: `[ ]` pendiente o no verificado; `[x]` implementado y probado según criterio. Añadir evidencia, comando, ruta, resultado observado y limitaciones al cerrar cada fase. No marcar una prueba manual sin realizarla. Ejecutar una fase a la vez y solicitar aceptación del usuario antes de avanzar, según `AGENTS.md`.
 
+### Visibilidad y ataque · V2-12
+
+- [x] Espejo de pie de 1,20 m en el recibidor y fotografía del comedor reposicionados delante de sus muros. La comprobación en Play Mode confirmó que ambas zonas de interacción quedan accesibles. Capturas en `Logs/campo-Apparition.png` y `Logs/campo-FreezingTemperature.png`.
+- [x] El HUD permanece cuando se agota la batería. En la mansión el desgaste pasa a 0,35 puntos/s con luz y 0,48 a oscuras, antes de sumar la influencia del fantasma. Únicamente consumir una pastilla recupera cordura.
+- [x] Las dos manos se ven al recibir el ataque mortal con la batería agotada y se retiran al pasar a espíritu. Captura en `Logs/campo-manos.png`.
+- [x] Build Windows en `Builds/V2-12-Rebobinado/UltimaCinta.exe`. Registros de compilación y prueba individual en `Logs/campo-final-build.log` y `Logs/campo-final-play.log`. Métodos `BuildFieldRepairs` y `FieldRepairsCheck.Run`.
+- [ ] Repetir el escenario de ataque en cooperativo con la V2-12.
+
 ### Rebobinado · V2-11
 
 - [x] Play Mode individual verificó cuatro rastros: medición sin REC, captura con REC, rebobinado en la camioneta, recuperación solo en el escondite, ritual bloqueado con un sospechoso incompatible y extracción voluntaria tras revisar la cinta final. Ver `Logs/rebobinado-play.log` y `Logs/rebobinado-espectro.png`. Las interacciones se invocaron con una prueba automatizada que posiciona al investigador.

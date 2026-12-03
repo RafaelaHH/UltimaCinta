@@ -98,8 +98,7 @@ namespace UltimaCinta.Data
         [SerializeField, Min(0f)] private float ghostHearingRange = 14f;
         [SerializeField, Min(0f)] private float ghostSanityDrainPerSecond = 0.3f;
         [SerializeField, Min(0f)] private float sanityDarknessDrainPerSecond = 0.1f;
-        [SerializeField, Min(0f)] private float sanityLightRecoveryPerSecond = 0.08f;
-        [SerializeField, Min(0f)] private float sanityCompanionRecoveryPerSecond = 0.04f;
+        [SerializeField, Min(0f)] private float emptyCameraSanityDrainPerSecond = 0.35f;
         [SerializeField, Range(0f, 100f)] private float hallucinationSanityThreshold = 40f;
         [SerializeField, Range(0f, 100f)] private float extendedDetectionSanityThreshold = 15f;
         [SerializeField, Min(0f)] private float hallucinationIntervalSeconds = 24f;
@@ -107,7 +106,6 @@ namespace UltimaCinta.Data
         [SerializeField, Min(0.01f)] private float ghostTargetRefreshSeconds = 0.5f;
         [SerializeField, Min(0.01f)] private float sanityLightRefreshSeconds = 1f;
         [SerializeField, Min(0f)] private float sanityCompanionRange = 8f;
-        [SerializeField, Min(0.01f)] private float sanityPlayerRefreshSeconds = 1f;
         [SerializeField, Min(0.01f)] private float playerNoiseIntervalSeconds = 0.8f;
         [SerializeField, Min(0f)] private float playerWalkNoiseLoudness = 0.8f;
         [SerializeField, Min(0f)] private float playerRunNoiseLoudness = 1.5f;
@@ -203,8 +201,7 @@ namespace UltimaCinta.Data
         public float GhostHearingRange => ghostHearingRange;
         public float GhostSanityDrainPerSecond => ghostSanityDrainPerSecond;
         public float SanityDarknessDrainPerSecond => sanityDarknessDrainPerSecond;
-        public float SanityLightRecoveryPerSecond => sanityLightRecoveryPerSecond;
-        public float SanityCompanionRecoveryPerSecond => sanityCompanionRecoveryPerSecond;
+        public float EmptyCameraSanityDrainPerSecond => emptyCameraSanityDrainPerSecond;
         public float HallucinationSanityThreshold => hallucinationSanityThreshold;
         public float ExtendedDetectionSanityThreshold => extendedDetectionSanityThreshold;
         public float HallucinationIntervalSeconds => hallucinationIntervalSeconds;
@@ -212,7 +209,6 @@ namespace UltimaCinta.Data
         public float GhostTargetRefreshSeconds => ghostTargetRefreshSeconds;
         public float SanityLightRefreshSeconds => sanityLightRefreshSeconds;
         public float SanityCompanionRange => sanityCompanionRange;
-        public float SanityPlayerRefreshSeconds => sanityPlayerRefreshSeconds;
         public float PlayerNoiseIntervalSeconds => playerNoiseIntervalSeconds;
         public float PlayerWalkNoiseLoudness => playerWalkNoiseLoudness;
         public float PlayerRunNoiseLoudness => playerRunNoiseLoudness;
