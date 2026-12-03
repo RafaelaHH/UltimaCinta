@@ -62,6 +62,7 @@ namespace UltimaCinta.Ghost
             _interaction = GetComponent<UltimaCinta.Interaction.PlayerInteractionController>();
             _inventory = GetComponent<UltimaCinta.Player.PlayerInventory>();
             _sharedWorld = FindAnyObjectByType<GhostWorldController>();
+            gameObject.AddComponent<UltimaCinta.UI.TapeObjectives>();
         }
 
         public bool OpenFromVan()
@@ -186,7 +187,7 @@ namespace UltimaCinta.Ghost
                 "W A S D   Moverte     ·     Ratón   Mirar     ·     Rueda   Zoom",
                 "Mayús izquierda   Correr     ·     C   Agacharte",
                 "E   Interactuar, abrir, recoger o entrar y salir de un escondite",
-                "N   Visión nocturna     ·     F   Linterna",
+                "R   Grabar / detener     ·     N   Visión nocturna     ·     F   Linterna",
                 "1 / 2 / 3   Elegir ranura     ·     Q   Usar     ·     G   Soltar",
                 "V mantenida   Hablar por proximidad     ·     J   Abrir o cerrar el diario",
                 "Tab   Cambiar planta en el tablero     ·     M   Cerrar el tablero",
@@ -220,11 +221,12 @@ namespace UltimaCinta.Ghost
 
         private void DrawTasks(Rect area, Color ink)
         {
-            DrawSectionTitle(area, "La última grabación", _sharedWorld ? $"Cinta {_sharedWorld.Chapter + 1}/8 · {_sharedWorld.ChapterTitle} · {_sharedWorld.FootageLabel}" : "Reconstruid el mensaje de la familia.", ink);
+            DrawSectionTitle(area, "La última grabación", _sharedWorld ? $"Cinta {_sharedWorld.Chapter + 1}/8 · {_sharedWorld.ChapterTitle}" : "Reconstruid el mensaje de la familia.", ink);
             if (!_sharedWorld) return;
             var style = BodyStyle(ink);
             float y = area.y + 80f;
-            Row("Filmar dentro de la casa con la camcorder encendida. El equipo comparte el metraje.", _sharedWorld.FootageComplete);
+            Row("Grabar [R] mientras se mide en las estaciones de la casa.", _sharedWorld.TapeStage >= 1);
+            Row("Rebobinar en la camioneta y buscar la pieza que revela la cinta.", _sharedWorld.TapeStage >= 3);
             for (int i = 0; i < 3; i++)
             {
                 bool read = (_sharedWorld.ReadPages & (1 << i)) != 0;

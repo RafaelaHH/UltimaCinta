@@ -70,6 +70,14 @@ namespace UltimaCinta.Ghost
             var random = new System.Collections.Generic.List<Scare> { Scare.Footsteps, Scare.Blackout, Scare.Apparition };
             if (_books[room]) random.Add(Scare.Book);
             if (_televisions[room]) random.Add(Scare.Television);
+            var signature = CurrentType.SoundProfile switch
+            {
+                UltimaCinta.Data.GhostSoundProfile.Ghoul => Scare.Footsteps,
+                UltimaCinta.Data.GhostSoundProfile.Vampire => Scare.Blackout,
+                UltimaCinta.Data.GhostSoundProfile.Poltergeist => _books[room] ? Scare.Book : Scare.Television,
+                _ => Scare.Apparition
+            };
+            if (random.Contains(signature)) random.Add(signature);
             if (Agent && Agent.State == GhostState.Hunting) random.Add(Scare.Apparition);
             int mask = online ? BrokenDishes : _broken;
             if (_dishes[room] && (mask & (1 << room)) == 0)
@@ -192,6 +200,7 @@ namespace UltimaCinta.Ghost
         private void UpdateScarePresentation()
         {
             if (!gameConfig || !_clock || favoriteRoomMarkers == null || !CurrentType) return;
+            if (ReadyToLeave) { EndScare(); return; }
             bool online = IsNetworkSession;
             if (!online && !_clock.HasEnded)
             {

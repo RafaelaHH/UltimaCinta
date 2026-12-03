@@ -46,7 +46,7 @@ namespace UltimaCinta.Ghost
         public int Chapter => IsNetworkSession ? NetworkChapter : localChapter;
         public string ChapterTitle => Titles[Mathf.Clamp(Chapter, 0, 7)];
         public bool Reversed => Chapter == 2 || Chapter == 5 || Chapter == 7;
-        public int RequiredEvidence => Mathf.Min(3, (Chapter + 1) / 2);
+        public int RequiredEvidence => UsesTapeInvestigation ? 3 : Mathf.Min(3, (Chapter + 1) / 2);
         public int ConfirmedEvidence
         {
             get
@@ -66,7 +66,7 @@ namespace UltimaCinta.Ghost
         public bool SaveCompletedChapter()
         {
             SaveFootage();
-            if (!FootageComplete) return false;
+            if (UsesTapeInvestigation ? !(DepartureReviewed || Possessed) : !FootageComplete) return false;
             int count = Mathf.Max(PlayerPrefs.GetInt(AlbumKey, 0), Chapter + 1);
             PlayerPrefs.SetInt(AlbumKey, count);
             PlayerPrefs.Save();

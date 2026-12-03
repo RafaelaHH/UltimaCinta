@@ -15,6 +15,20 @@ namespace UltimaCinta.CameraSystem
         public float BatteryNormalized => gameConfig == null || gameConfig.BatteryDurationMinutes <= 0 ? 0 : _batteryMinutes / gameConfig.BatteryDurationMinutes;
         public float TapeNormalized => gameConfig == null || gameConfig.TapeDurationMinutes <= 0 ? 0 : _tapeMinutes / gameConfig.TapeDurationMinutes;
         public float WarningThreshold => gameConfig != null ? gameConfig.CameraLowResourceThreshold : 0.2f;
+        private bool recordingRequested;
+        public bool IsRecording => IsPowered && recordingRequested;
+        public float RecordedTime { get; private set; }
+        public void ToggleRecording()
+        {
+            if (!_powered) return;
+            recordingRequested = !recordingRequested;
+            ResourcesChanged?.Invoke();
+        }
+        public bool TryGetViewPosition(out Vector3 position)
+        {
+            position = playerCamera ? playerCamera.transform.position : default;
+            return playerCamera && IsRecording;
+        }
         public bool IsPowered => _powered;
         public float CurrentFieldOfView => playerCamera != null ? playerCamera.fieldOfView : gameConfig.CameraFieldOfView;
         public bool NightVisionEnabled => _nightVision;
@@ -45,7 +59,11 @@ namespace UltimaCinta.CameraSystem
             if (!_powered || gameConfig == null) return;
             var drainMultiplier = _nightVision ? gameConfig.NightVisionBatteryMultiplier : 1f;
             _batteryMinutes = Mathf.Max(0f, _batteryMinutes - deltaTime / 60f * drainMultiplier);
-            _tapeMinutes = Mathf.Max(0f, _tapeMinutes - deltaTime / 60f);
+            if (IsRecording)
+            {
+                RecordedTime += deltaTime;
+                _tapeMinutes = Mathf.Max(0f, _tapeMinutes - deltaTime / 60f);
+            }
             if (_batteryMinutes <= 0f || _tapeMinutes <= 0f) { _powered = false; _nightVision = false; }
             ResourcesChanged?.Invoke();
         }

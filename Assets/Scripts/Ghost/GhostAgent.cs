@@ -277,10 +277,19 @@ namespace UltimaCinta.Ghost
             StateChanged?.Invoke(this, state);
         }
 
+        private GhostWorldController investigation;
+
         private void Tick(float deltaTime)
         {
             if (_networkStarted && !HasStateAuthority) return;
             if (!_isInitialized || _config == null) return;
+            if (!investigation) investigation = FindAnyObjectByType<GhostWorldController>();
+            if (investigation && investigation.ReadyToLeave)
+            {
+                if (navigation && navigation.enabled && navigation.isOnNavMesh) navigation.isStopped = true;
+                ApplyBlackout(false);
+                return;
+            }
             _stateTimer += deltaTime;
             _sessionTimer += deltaTime;
             _wanderTimer += deltaTime;

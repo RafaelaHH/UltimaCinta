@@ -6,6 +6,15 @@ Fuente: `Docs/PLAN_MEJORAS_V2.md`. Todas las tareas V2 empiezan pendientes: este
 
 Estados: `[ ]` pendiente o no verificado; `[x]` implementado y probado según criterio. Añadir evidencia, comando, ruta, resultado observado y limitaciones al cerrar cada fase. No marcar una prueba manual sin realizarla. Ejecutar una fase a la vez y solicitar aceptación del usuario antes de avanzar, según `AGENTS.md`.
 
+### Rebobinado · V2-11
+
+- [x] Play Mode individual verificó cuatro rastros: medición sin REC, captura con REC, rebobinado en la camioneta, recuperación solo en el escondite, ritual bloqueado con un sospechoso incompatible y extracción voluntaria tras revisar la cinta final. Ver `Logs/rebobinado-play.log` y `Logs/rebobinado-espectro.png`. Las interacciones se invocaron con una prueba automatizada que posiciona al investigador.
+- [x] Cuatro piezas originales de Blender y cuatro mallas revisadas. Unity verificó de 1.447 a 1.559 vértices por rig y las poses Vigilar, Cubrir y Sobresalto. Fuente en `ArtSource/Bestiario-Rebobinado.blend`.
+- [x] Build Windows en `Builds/V2-11-Rebobinado/UltimaCinta.exe`, generada con Unity 6000.5.6f1 y el método `UltimaCinta.Editor.UltimaCintaGeneratedMansionRestore.BuildRebobinadoDistribution`. Los tres planos del prólogo se mostraron al iniciar el ejecutable. Registros `Logs/rebobinado-build.log` y `Logs/rebobinado-inicio.log`.
+- [x] Cuatro clientes gráficos de Photon observaron captura, rebobinado y recuperación. El anfitrión grabó, el segundo investigador rebobinó en el monitor y el tercero recuperó la pieza. Registros en `Logs/cinta-7df844441df6/`. La prueba automatizada usa posiciones controladas con NetworkTransform.
+- [x] Prueba gráfica de cacería con cuatro clientes a 640 × 360 y DX11. Movimiento, tres escondites, cadáver visible y recogida de equipo. FPS medios por rol: 98,0 / 116,9 / 111,3 / 130,7. Registros en `Logs/archivo-f8045549c5/`. El recorrido automatizado usa un tramo a pie y posicionamiento asistido para los escondites y el cadáver.
+- [ ] Validar con personas la legibilidad de los rastros y los modelos, y medir la duración de la campaña completa.
+
 ### Investigación por lugares · V2-10
 
 - [x] Cinco estaciones vinculadas a objetos de la mansión. El EMF se usa en la cuna de U-D5, el termómetro sobre el retrato del comedor y el libro en la máquina de escribir del estudio. El espejo del recibidor y la estantería de la biblioteca se examinan con visión nocturna. E o Q solicitan una lectura. El diario muestra pendientes, positivas y negativas, filtra los cuatro perfiles y separa consultar el expediente de señalar un sospechoso.

@@ -33,7 +33,8 @@ namespace UltimaCinta.Ghost
                 Adversary = count > 1 && Random.value < gameConfig.possessionChance ? pick : PlayerRef.None;
 #if DEVELOPMENT_BUILD || UNITY_EDITOR
                 var args = System.Environment.GetCommandLineArgs();
-                if (System.Array.IndexOf(args, "-ucGraphicsProbe") >= 0) Adversary = PlayerRef.None;
+                if (System.Array.IndexOf(args, "-ucGraphicsProbe") >= 0 || System.Array.IndexOf(args, "-ucTapeProbe") >= 0)
+                    Adversary = PlayerRef.None;
                 if (count > 1 && System.Array.IndexOf(args, "-ucPossessionProbe") >= 0) Adversary = pick;
 #endif
             }
@@ -49,7 +50,7 @@ namespace UltimaCinta.Ghost
             }
             if (!hunterPresent) { Adversary = PlayerRef.None; return; }
             if (!survivor) _clock.FinishDeath();
-            else if (Seals == 3 && escaped) _clock.FinishVictory();
+            else if (Seals == 3 && escaped && !ReadyToLeave) CompleteInvestigation();
         }
 
         private bool Participant(NetworkPlayerAvatar p) => p && p.IsNetworkStarted &&
@@ -68,7 +69,7 @@ namespace UltimaCinta.Ghost
         {
             if (!IsHunter(info.Source) || !_clock || _clock.HasEnded || !NextStrike.ExpiredOrNotRunning(Runner)) return;
             var hunter = NetworkPlayerAvatar.ActivePlayers.Find(p => Participant(p) && IsHunter(p.Object.StateAuthority));
-            if (!hunter || hunter.IsDead || hunter.IsHidden || hunter.InsideVan || !IndoorMap.Contains(hunter.transform.position)) return;
+            if (ReadyToLeave || !hunter || hunter.IsDead || hunter.IsHidden || hunter.InsideVan || !IndoorMap.Contains(hunter.transform.position)) return;
             NetworkPlayerAvatar victim = null;
             float reach = gameConfig.GhostHuntDistance;
             var origin = hunter.transform.position + Vector3.up;

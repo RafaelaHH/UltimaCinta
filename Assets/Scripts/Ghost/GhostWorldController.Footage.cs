@@ -40,7 +40,7 @@ namespace UltimaCinta.Ghost
             foreach(var player in NetworkPlayerAvatar.ActivePlayers)
             {
                 if(!player || player.ActiveRunner!=Runner || !player.IsNetworkStarted || player.IsDead ||
-                   player.InsideVan || !player.CameraPowered || !IndoorMap.Contains(player.transform.position)) continue;
+                   player.InsideVan || !player.CameraRecording || !IndoorMap.Contains(player.transform.position)) continue;
                 RecordedSeconds++;
                 break;
             }
@@ -56,7 +56,7 @@ namespace UltimaCinta.Ghost
                     fieldCamera=FindAnyObjectByType<CameraResourceController>();
                     if(fieldCamera) cameraOwner=fieldCamera.GetComponent<SanityController>();
                 }
-                if(fieldCamera && fieldCamera.IsPowered && cameraOwner && !cameraOwner.IsDead && IndoorMap.Contains(fieldCamera.transform.position))
+                if(fieldCamera && fieldCamera.IsRecording && cameraOwner && !cameraOwner.IsDead && IndoorMap.Contains(fieldCamera.transform.position))
                 {
                     localSecond+=Time.deltaTime;
                     int whole=Mathf.FloorToInt(localSecond);

@@ -43,6 +43,7 @@ namespace UltimaCinta.Interaction
                     var collider = hit.collider;
                     if (collider == null || collider.transform == transform || collider.transform.IsChildOf(transform)) continue;
                     var candidate = collider.GetComponentInParent<IInteractable>();
+                    if (candidate is VanDeparture departure && !departure.CanInteract(gameObject)) continue;
                     if (candidate is VanExitInteractable vanExit && !vanExit.CanInteract(gameObject)) continue;
                     if (candidate is VanSupplyInteractable van && van.UsesPhysicalAccess(gameObject)) continue;
                     if (candidate != null)

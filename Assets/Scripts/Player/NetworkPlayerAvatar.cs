@@ -19,6 +19,8 @@ namespace UltimaCinta.Player
         [Networked] private NetworkBool NetworkFlashlightOn { get; set; }
         public bool FlashlightOn => _networkStarted && NetworkFlashlightOn;
         [Networked] private NetworkBool NetworkCameraPowered { get; set; }
+        [Networked] private NetworkBool NetworkCameraRecording { get; set; }
+        public bool CameraRecording => _networkStarted && NetworkCameraRecording;
         public bool CameraPowered => _networkStarted && NetworkCameraPowered;
         [Networked] private NetworkBool NetworkNightVisionOn { get; set; }
         public bool NightVisionOn => _networkStarted && NetworkNightVisionOn;
@@ -209,6 +211,7 @@ namespace UltimaCinta.Player
             NetworkInsideVan = _van != null && _van.ContainsInvestigator(transform.position);
             NetworkFlashlightOn = flashlightController != null && flashlightController.IsOn;
             NetworkCameraPowered = cameraResources != null && cameraResources.IsPowered;
+            NetworkCameraRecording = cameraResources != null && cameraResources.IsRecording;
             NetworkCameraFieldOfView = cameraResources != null ? cameraResources.CurrentFieldOfView : 60f;
             NetworkNightVisionOn = cameraResources != null && cameraResources.NightVisionEnabled;
             if (viewPivot != null) NetworkViewPitch = Mathf.DeltaAngle(0f, viewPivot.localEulerAngles.x);

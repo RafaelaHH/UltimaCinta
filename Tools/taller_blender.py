@@ -1,6 +1,7 @@
 """Run with Blender --background --factory-startup --python Tools/taller_blender.py."""
 import math
 from pathlib import Path
+import sys
 import bpy
 from mathutils import Vector
 
@@ -60,7 +61,7 @@ class Sculpture:
         self.faces.extend(faces);self.colors.extend([color]*len(faces))
         if bone:self.weights.setdefault(bone,[]).extend(range(start,len(self.vertices)))
 
-    def finish(self):
+    def finish(self, smooth=False):
         mesh=bpy.data.meshes.new(self.name)
         mesh.from_pydata(self.vertices,[],self.faces); mesh.update()
         obj=bpy.data.objects.new(self.name,mesh);bpy.context.collection.objects.link(obj)
@@ -71,7 +72,9 @@ class Sculpture:
             mat.use_nodes=True
             mat.node_tree.nodes.get("Principled BSDF").inputs["Base Color"].default_value=(*COLORS[key],1)
             mesh.materials.append(mat)
-        for face,color in zip(mesh.polygons,self.colors): face.material_index=palette.index(color)
+        for face,color in zip(mesh.polygons,self.colors):
+            face.material_index=palette.index(color)
+            face.use_smooth = smooth
         for bone,indices in self.weights.items(): obj.vertex_groups.new(name=bone).add(indices,1,'REPLACE')
         mesh.calc_loop_triangles()
         print(f"TALLER {self.name}: {len(mesh.loop_triangles)} triángulos")
@@ -88,7 +91,15 @@ def creature(kind):
     bones={"Raiz":((0,0,.82),None),"Pecho":((0,0,1),"Raiz"),"Cabeza":((0,head_y,h-.20),"Pecho")}
     s.rings([(0,.02,.74,.17,.12),(0,.03,1.02,.13,.11),(0,.04,1.30,.28,.16),
              (0,head_y, h-.24,.10,.09)],9,coat,"Pecho")
-    s.oval((0,head_y,h-.08),(.15,.14,.195),"Hueso","Cabeza")
+    s.rings([(0,head_y+.01,h-.22,.084,.087),
+             (0,head_y-.033,h-.17,.093,.105),
+             (0,head_y-.014,h-.09,.116,.122),
+             (0,head_y+.004,h-.004,.124,.119),
+             (0,head_y+.018,h+.078,.091,.091),
+             (0,head_y+.020,h+.108,.047,.057)],16,"Hueso","Cabeza")
+    s.oval((0,head_y-.12,h-.112),(.023,.043,.053),"Hueso","Cabeza",9)
+    s.rod((-.038,head_y-.121,h-.167),(.037,head_y-.121,h-.165),
+          .006,.006,"Luto","Cabeza",7)
     for sign,side in [(-1,"I"),(1,"D")]:
         arm,fore,leg,shin="Brazo"+side,"Codo"+side,"Muslo"+side,"Pierna"+side
         shoulder=(sign*.25,0,1.30); elbow=(sign*(.43 if ghoul else .30),-.05,1.03)
@@ -103,14 +114,13 @@ def creature(kind):
                   .013,.003,"Hueso",fore,5)
         s.rod(hip,knee,.105,.064,coat,leg);s.rod(knee,ankle,.075,.04,"Pizarra",shin)
         s.oval((ankle[0],-.055,.075),(.075,.15,.072),"Luto",shin)
-        s.oval((sign*.063,head_y-.122,h-.055),(.05,.028,.04),"Luto","Cabeza")
-        s.oval((sign*.063,head_y-.148,h-.052),(.017,.008,.018),"Ascua","Cabeza",6)
+        s.oval((sign*.054,head_y-.119,h-.070),(.036,.013,.015),"Luto","Cabeza",10)
+        s.oval((sign*.053,head_y-.128,h-.071),(.011,.006,.009),"Nacar","Cabeza",8)
         if vamp:
-            s.rod((sign*.085,0,1.48),(sign*.32,.10,1.86),.115,.012,"Lacre","Pecho",4)
-            s.rod((sign*.035,head_y-.135,h-.15),(sign*.04,head_y-.14,h-.235),.019,.002,"Nacar","Cabeza",5)
+            s.rod((sign*.085,0,1.48),(sign*.19,.075,1.64),.075,.013,"Lacre","Pecho",7)
+            s.rod((sign*.034,head_y-.135,h-.155),(sign*.036,head_y-.14,h-.191),.009,.002,"Nacar","Cabeza",6)
         elif ghoul:
-            for j in range(3):
-                s.rod((sign*(.05+.054*j),.16,1.26),(sign*(.08+.08*j),.31,1.56-.065*j),.032,.003,"Hueso","Pecho")
+            s.rod((sign*.195,-.09,1.28),(sign*.151,-.116,.88),.026,.018,"Nogal","Pecho")
         elif veil:
             s.rod((sign*.12,.035,h+.035),(sign*.16,.045,1.13),.095,.025,"Cardenillo","Cabeza")
         else:
@@ -124,7 +134,7 @@ def creature(kind):
         s.rings([(0,.12,.32,.37,.13),(0,.14,.89,.29,.12),(0,.11,1.31,.27,.13),
                  (0,.09,h+.16,.16,.13)],11,"Cardenillo","Pecho")
         s.rings([(0,0,1.28,.31,.17),(0,0,1.45,.21,.15),(0,0,1.52,.11,.10)],10,"Nacar","Pecho")
-        s.rings([(0,.02,h+.005,.17,.14),(0,.035,h+.165,.12,.12),(0,.05,h+.21,.035,.03)],9,"Nacar","Cabeza")
+        s.rings([(0,.024,h+.017,.139,.121),(0,.035,h+.111,.10,.10),(0,.041,h+.129,.043,.05)],13,"Luto","Cabeza")
         for j in range(3):s.oval((0,-.155,1.09+j*.09),(.024,.017,.027),"Oro","Pecho")
     elif vamp:
         s.rings([(0,.22,.12,.46,.14),(0,.20,.74,.35,.12),(0,.16,1.35,.36,.13),
@@ -143,16 +153,11 @@ def creature(kind):
                 s.rod((x,-.11,.08),(x,-.25,.035),.025,.003,"Hueso","Pierna"+("I" if side<0 else "D"))
         s.oval((0,head_y-.11,h-.166),(.095,.068,.064),"Luto","Cabeza")
     else:
-        s.box((0,-.08,h-.09),(.30,.10,.32),"Nogal","Cabeza")
-        s.oval((0,-.15,h-.09),(.125,.024,.125),"Oro","Cabeza",12)
-        s.oval((0,-.172,h-.09),(.105,.014,.105),"Luto","Cabeza",12)
-        s.rod((0,-.189,h-.09),(.066,-.189,h-.025),.012,.005,"Nacar","Cabeza")
-        s.rod((0,-.19,h-.09),(-.055,-.19,h-.09),.012,.005,"Nacar","Cabeza")
-        for j in range(5):
-            a=math.pi*2*j/5
-            s.rod((.11*math.cos(a),.10*math.sin(a),h+.04),
-                  (.22*math.cos(a),.20*math.sin(a),h+.29),.034,.005,"Oro","Cabeza")
-    obj=s.finish()
+        s.oval((.047,-.127,h-.127),(.072,.026,.082),"Nogal","Cabeza",12)
+        s.rod((-.011,-.153,h-.151),(.087,-.15,h-.124),.007,.003,"Luto","Cabeza")
+        s.rod((.053,-.139,h-.179),(.063,-.153,h-.107),.005,.003,"Luto","Cabeza")
+        s.oval((0,.036,h+.032),(.13,.104,.081),"Luto","Cabeza",12)
+    obj=s.finish(smooth=True)
     arm=bpy.data.armatures.new("Osamenta"); rig=bpy.data.objects.new("Esqueleto",arm)
     bpy.context.collection.objects.link(rig); bpy.context.view_layer.objects.active=rig
     bpy.ops.object.mode_set(mode='EDIT')
@@ -281,7 +286,10 @@ def prop(name):
 
 
 if __name__=="__main__":
-    for name in ("Ghoul","Vampiro","Espectro","Poltergeist","Mano","Armonio","Dial","Telegrafo","Vela blanca","Vela negra","Campana","Crucifijo","Espejo","Estaca","Agua bendita","Sal","Incienso","Ajo","Amuleto"):
+    names = sys.argv[sys.argv.index("--")+1:] if "--" in sys.argv else (
+        "Ghoul","Vampiro","Espectro","Poltergeist","Mano","Armonio","Dial","Telegrafo",
+        "Vela blanca","Vela negra","Campana","Crucifijo","Espejo","Estaca","Agua bendita","Sal","Incienso","Ajo","Amuleto")
+    for name in names:
         bpy.ops.wm.read_factory_settings(use_empty=True)
         if name in ("Ghoul","Vampiro","Espectro","Poltergeist"):creature(name)
         else:prop(name)

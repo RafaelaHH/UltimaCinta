@@ -121,16 +121,9 @@ namespace UltimaCinta.Data
             if (_preparedType == null || interactor == null || (nightClock != null && nightClock.HasEnded)) return false;
             if (interactor.TryGetComponent<SanityController>(out var sanity) && sanity.IsDead) return false;
             var inventory = interactor.GetComponent<PlayerInventory>();
-            if (Application.isPlaying && ghostWorld && ghostWorld.Seals < 3 &&
-                gameObject.scene.name == "Mansion_Generated")
+            if (ghostWorld && ghostWorld.RitualBlocker is string blocked)
             {
-                inventory?.ShowMessage("Abre los tres sellos del archivo antes del ritual. Consulta el diario.");
-                return false;
-            }
-            if (Application.isPlaying && ghostWorld && gameObject.scene.name == "Mansion_Generated" &&
-                ghostWorld.ConfirmedEvidence < ghostWorld.RequiredEvidence)
-            {
-                inventory?.ShowMessage($"Esta cinta necesita {ghostWorld.RequiredEvidence} evidencias válidas en el diario.");
+                inventory?.ShowMessage(blocked);
                 return false;
             }
             if (inventory == null) return false;
@@ -273,7 +266,7 @@ namespace UltimaCinta.Data
         {
             if (nightClock == null || nightClock.HasEnded || gameConfig == null) return;
             var selection = ChosenGhost;
-            if (selection == null)
+            if (selection == null || (ghostWorld && ghostWorld.RitualBlocker != null))
             {
                 _status = ReadyStatus();
                 return;
@@ -303,7 +296,7 @@ namespace UltimaCinta.Data
                 if (_ritualSelection == _preparedType)
                 {
                     _status = "EL FANTASMA FUE EXPULSADO - VICTORIA";
-                    nightClock.FinishVictory();
+                    ghostWorld.CompleteInvestigation();
                 }
                 else
                 {

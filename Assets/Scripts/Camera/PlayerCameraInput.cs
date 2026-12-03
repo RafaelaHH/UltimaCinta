@@ -13,6 +13,16 @@ namespace UltimaCinta.CameraSystem
             if (resources == null) resources = GetComponent<CameraResourceController>();
 
         }
-        private void Update() { if (input == null || resources == null) return; if (input.NightVisionPressed) resources.ToggleNightVision(); resources.SetZoom(input.ZoomDelta); resources.Tick(Time.deltaTime); }
+        private void Update()
+        {
+            if (!input || !resources) return;
+            if (Cursor.lockState == CursorLockMode.Locked)
+            {
+                if (input.RecordPressed) resources.ToggleRecording();
+                if (input.NightVisionPressed) resources.ToggleNightVision();
+                resources.SetZoom(input.ZoomDelta);
+            }
+            resources.Tick(Time.deltaTime);
+        }
     }
 }

@@ -15,6 +15,10 @@ namespace UltimaCinta.CameraSystem
         private CameraResourceController resources;
         private Camera source, capture;
         private RenderTexture target;
+        private RenderTexture traceFrame;
+        private bool saveTraceFrame;
+        public RenderTexture TraceFrame => traceFrame;
+        public void CaptureTraceFrame() => saveTraceFrame = true;
         private Texture2D pixels;
         private float nextFrame, previewUntil;
         public void RequestPreview() => previewUntil = Time.unscaledTime + 1f;
@@ -23,7 +27,7 @@ namespace UltimaCinta.CameraSystem
         private long bytes;
         public Texture LiveTexture => target;
         public string Folder => folder;
-        public bool Recording => avatar != null && avatar.IsNetworkStarted ? avatar.CameraPowered && !avatar.IsDead : resources != null && resources.IsPowered;
+        public bool Recording => avatar != null && avatar.IsNetworkStarted ? avatar.CameraRecording && !avatar.IsDead : resources != null && resources.IsRecording;
         public bool IsLocalRecording => avatar == null || !avatar.IsNetworkStarted || avatar.IsLocalPlayer;
         private void Start()
         {
@@ -67,6 +71,12 @@ namespace UltimaCinta.CameraSystem
             if (camera != capture || pending) return;
             capture.enabled = false;
             if (!IsLocalRecording) return;
+            if (saveTraceFrame)
+            {
+                saveTraceFrame = false;
+                if (!traceFrame) traceFrame = new RenderTexture(target.width, target.height, 0);
+                Graphics.Blit(target, traceFrame);
+            }
             if (!SystemInfo.supportsAsyncGPUReadback)
             {
                 var previous = RenderTexture.active; RenderTexture.active = target;
@@ -97,6 +107,7 @@ namespace UltimaCinta.CameraSystem
             RenderPipelineManager.endCameraRendering -= FrameRendered;
             if (capture != null) Destroy(capture.gameObject);
             if (target != null) { target.Release(); Destroy(target); }
+            if (traceFrame) { traceFrame.Release(); Destroy(traceFrame); }
             if (pixels != null) Destroy(pixels);
         }
     }

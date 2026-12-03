@@ -130,14 +130,14 @@ namespace UltimaCinta.Ghost
             {
                 TickPossession();
                 TickFootageOnline();
-                TickNetworkScares();
-                if (!Possessed) BeginRitual();
+                if (!ReadyToLeave) TickNetworkScares();
+                if (!Possessed && !ReadyToLeave) BeginRitual();
                 if (gameConfig != null) AdvanceRitual(Runner.DeltaTime, gameConfig.RitualWaveDurationSeconds);
             }
             if (!NetworkRitualWavesComplete || NetworkRitualFailed || NetworkRitualVictory) return;
             NetworkRitualVictory = GetTypeAt(NetworkRitualSelection) == CurrentType;
             NetworkRitualFailed = !NetworkRitualVictory;
-            if (NetworkRitualVictory) clock?.FinishVictory();
+            if (NetworkRitualVictory) CompleteInvestigation();
             else Agent?.Enrage(gameConfig != null ? gameConfig.RitualFailureSpeedMultiplier : 1f);
         }
 
@@ -148,7 +148,7 @@ namespace UltimaCinta.Ghost
             InitializeRegisteredAgent();
             if (IsNetworkSession && !HasStateAuthority) return;
             if (IsNetworkSession && (!ModeDrawn || Possessed)) return;
-            if (_activated || FavoriteRoom == null || gameConfig == null) return;
+            if (ReadyToLeave || _activated || FavoriteRoom == null || gameConfig == null) return;
             _playerRefreshTimer -= Time.deltaTime;
             if (_playerRefreshTimer <= 0f)
             {
@@ -311,7 +311,7 @@ namespace UltimaCinta.Ghost
         {
             if (!IsNetworkSession || !HasStateAuthority || NetworkRitualActive || NetworkRitualWavesComplete) return;
             if (NetworkRitualPlacedItems < 3 || NetworkRitualLitCandles < 3 ||
-                SelectedGhost == null || !TrySummonAtRitualCircle()) return;
+                SelectedGhost == null || RitualBlocker != null || !TrySummonAtRitualCircle()) return;
             NetworkRitualSelection = NetworkSelectedGhostIndex;
             NetworkRitualActive = true;
             NetworkRitualWave = 0;

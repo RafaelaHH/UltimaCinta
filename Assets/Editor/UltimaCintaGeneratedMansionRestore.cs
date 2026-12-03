@@ -119,6 +119,39 @@ namespace UltimaCinta.Editor
             BuildWindows(true, false, "Builds/V2-10-Investigacion/UltimaCinta.exe");
         }
 
+        public static void BuildRebobinado()
+        {
+            PrepareTapeMaterials();
+            BuildWindows(true, false, "Builds/V2-11-Rebobinado/UltimaCinta.exe");
+        }
+
+        public static void BuildRebobinadoQA()
+        {
+            PrepareTapeMaterials();
+            BuildWindows(true, true, "Builds/V2-11-Rebobinado-QA/UltimaCinta.exe");
+        }
+
+        public static void BuildRebobinadoDistribution()
+        {
+            BuildRebobinado();
+            BuildRebobinadoQA();
+        }
+
+        private static void PrepareTapeMaterials()
+        {
+            foreach (var model in new[] { "LlaveCuna", "LlaveJuego", "Medallon", "Placa" })
+            {
+                var importer = (ModelImporter)AssetImporter.GetAtPath($"Assets/Resources/Rebobinado/{model}.fbx");
+                if (!importer) throw new System.InvalidOperationException("Falta la pieza de la cinta " + model);
+                foreach (var finish in new[] { ("Laton picado", "Oro"), ("Hierro ahumado", "Luto"), ("Lacre envejecido", "Lacre") })
+                {
+                    var material = AssetDatabase.LoadAssetAtPath<Material>($"Assets/Art/Taller/{finish.Item2}.mat");
+                    importer.AddRemap(new AssetImporter.SourceAssetIdentifier(typeof(Material), finish.Item1), material);
+                }
+                importer.SaveAndReimport();
+            }
+        }
+
         private static void BuildWindows(bool release, bool probe = false, string destination = null)
         {
             var outputPath = probe ? "Builds/V2-08-QA/UltimaCinta.exe" : release ? "Builds/V2-08/UltimaCinta.exe" : "Builds/PhaseSix/UltimaCinta.exe";

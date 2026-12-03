@@ -14,7 +14,10 @@ namespace UltimaCinta.Interaction
         private float interval;
         private Texture2D playback;
         private Material screenMaterial;
-        public string Prompt => "E — cambiar cámara / ver grabación";
+        private Ghost.GhostWorldController world;
+        private VanSupplyInteractable supply;
+        private TapeReview review;
+        public string Prompt => world && world.TapeStage > 0 ? "E — revisar el fragmento del equipo" : "E — cambiar cámara / ver grabación";
         public static void Create(Transform parent, Vector3 position, VanSupplyInteractable van)
         {
             var go = GameObject.CreatePrimitive(PrimitiveType.Cube);
@@ -23,6 +26,9 @@ namespace UltimaCinta.Interaction
             go.transform.localPosition = position;
             go.transform.localScale = new Vector3(0.08f, 0.8f, 1.42f);
             var monitor = go.AddComponent<VanMonitor>();
+            monitor.supply = van;
+            monitor.world = FindAnyObjectByType<Ghost.GhostWorldController>();
+            monitor.review = go.AddComponent<TapeReview>();
             monitor.interval = 1f / van.Config.Atmosphere.RecordingFramesPerSecond;
             monitor.screen = go.GetComponent<Renderer>();
             var sourceMaterial = Resources.Load<Material>("VanMonitorMaterial");
@@ -37,8 +43,15 @@ namespace UltimaCinta.Interaction
         }
         public bool Interact(GameObject player)
         {
+            if (!supply || !player || !supply.ContainsInvestigator(player.transform.position)) return false;
+            if (world && world.TapeStage > 0 && review.Open(world, player)) return true;
+            if (world && world.ReadyToLeave)
+            {
+                world.RequestTapeAction(5, player);
+                player.GetComponent<UltimaCinta.Player.PlayerInventory>()?.ShowMessage("Informe de la salida revisado. Reúne al equipo.");
+            }
             var sources = CamcorderRecording.Sources;
-            if (sources.Count == 0 || screenMaterial == null) return false;
+            if (sources.Count == 0 || screenMaterial == null) return world && world.ReadyToLeave;
             replay = !replay;
             if (!replay) channel = (channel + 1) % sources.Count;
             else

@@ -84,6 +84,7 @@ namespace UltimaCinta.Interaction
             PlaceSupplies(supplies, interior.transform, floorLocalY, shelfLevels, shelfLength, shelfZOffset);
             if (van.UsesSharedStock)
                 VanCabinDetails.Build(interior.transform, van, floorLocalY, halfLength, halfWidth, height, openingHalfWidth);
+            VanDeparture.Create(interior.transform, new Vector3(minX + .31f, floorLocalY + 1.53f, .91f), van);
             VanMonitor.Create(interior.transform, new Vector3(minX + 0.18f, floorLocalY + 1.65f, 0f), van);
             CreatePart(interior.transform, "Cabina motor", new Vector3(minX - 0.8f, floorLocalY + 0.75f, 0f),
                 new Vector3(1.5f, 1.5f, halfWidth * 1.8f), CabinColor(0.14f, 0.18f, 0.20f), true);
@@ -194,7 +195,7 @@ namespace UltimaCinta.Interaction
             return found;
         }
 
-        internal static void CreatePart(Transform parent, string name, Vector3 position, Vector3 size, Material material, bool solid,
+        internal static GameObject CreatePart(Transform parent, string name, Vector3 position, Vector3 size, Material material, bool solid,
             float localRotationZ = 0f)
         {
             var part = GameObject.CreatePrimitive(PrimitiveType.Cube);
@@ -205,6 +206,7 @@ namespace UltimaCinta.Interaction
             part.transform.localRotation = Quaternion.Euler(0f, 0f, localRotationZ);
             part.GetComponent<Renderer>().sharedMaterial = material;
             if (!solid) Object.Destroy(part.GetComponent<Collider>());
+            return part;
         }
 
         internal static Material CabinColor(float red, float green, float blue)

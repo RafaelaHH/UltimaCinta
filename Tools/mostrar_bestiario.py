@@ -2,6 +2,7 @@
 from pathlib import Path
 import bpy
 import runpy
+import sys
 from mathutils import Vector
 
 project=Path(__file__).resolve().parents[1]
@@ -32,7 +33,8 @@ sh.light='STUDIO';sh.color_type='MATERIAL';sh.show_shadows=True;sh.show_cavity=T
 sh.background_type='WORLD';scene.world=bpy.data.worlds.new("Estudio");scene.world.color=(.15,.16,.17)
 scene.render.resolution_x=1280;scene.render.resolution_y=550;scene.render.resolution_percentage=100
 (project/"ArtSource").mkdir(exist_ok=True)
-scene.render.filepath=str(project/"Docs/Bestiario.png")
+name = sys.argv[sys.argv.index("--")+1] if "--" in sys.argv else "Bestiario"
+scene.render.filepath=str(project/"Docs"/(name+".png"))
 bpy.context.preferences.filepaths.save_version=0
-bpy.ops.wm.save_as_mainfile(filepath=str(project/"ArtSource/Bestiario.blend"))
+bpy.ops.wm.save_as_mainfile(filepath=str(project/"ArtSource"/(name+".blend")))
 bpy.ops.render.render(write_still=True)

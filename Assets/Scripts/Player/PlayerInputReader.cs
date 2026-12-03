@@ -14,6 +14,7 @@ namespace UltimaCinta.Player
         private InputAction _interact;
         private InputAction _nightVision;
         private InputAction _zoom;
+        private InputAction _record;
         private InputAction _flashlight;
         private InputAction _slotOne;
         private InputAction _slotTwo;
@@ -32,6 +33,7 @@ namespace UltimaCinta.Player
         public bool CrouchHeld => _crouch?.IsPressed() ?? false;
         public bool InteractHeld => _interact?.IsPressed() ?? false;
         public bool InteractPressed => _interact?.WasPressedThisFrame() ?? false;
+        public bool RecordPressed => _record?.WasPressedThisFrame() ?? false;
         public bool NightVisionPressed => _nightVision?.WasPressedThisFrame() ?? false;
         public float ZoomDelta => _zoom?.ReadValue<Vector2>().y ?? 0f;
         public bool FlashlightPressed => _flashlight?.WasPressedThisFrame() ?? false;
@@ -85,6 +87,7 @@ namespace UltimaCinta.Player
             _sprint = AddButton("Sprint", "<Keyboard>/leftShift", "<Gamepad>/leftStickPress");
             _crouch = AddButton("Crouch", "<Keyboard>/c", "<Gamepad>/buttonEast");
             _interact = AddButton("Interact", "<Keyboard>/e", "<Gamepad>/buttonNorth");
+            _record = AddButton("Record", "<Keyboard>/r", "<Gamepad>/dpad/up");
             _nightVision = AddButton("NightVision", "<Keyboard>/n");
             _flashlight = AddButton("Flashlight", "<Keyboard>/f");
             _slotOne = AddButton("InventorySlot1", "<Keyboard>/1");

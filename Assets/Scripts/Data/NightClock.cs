@@ -26,6 +26,7 @@ namespace UltimaCinta.Data
         private NightAct _renderedAct;
         private bool _renderedFinished;
         private RitualController _ritual;
+        private UltimaCinta.Ghost.GhostWorldController _world;
         private DoorInteractable[] _doors = Array.Empty<DoorInteractable>();
 
         private float ElapsedSeconds => _networkStarted ? NetworkElapsedSeconds : _localElapsedSeconds;
@@ -47,6 +48,7 @@ namespace UltimaCinta.Data
         private void Awake()
         {
             _ritual = FindAnyObjectByType<RitualController>();
+            _world = FindAnyObjectByType<UltimaCinta.Ghost.GhostWorldController>();
             _doors = FindObjectsByType<DoorInteractable>(FindObjectsSortMode.None);
         }
 
@@ -80,6 +82,11 @@ namespace UltimaCinta.Data
             if (!HasStateAuthority || NetworkFinished || gameConfig == null ||
                 gameConfig.RealNightDurationMinutes <= 0f) return;
 
+            if (_world && _world.ReadyToLeave)
+            {
+                if (_world.DepartureRequested) FinishVictory();
+                return;
+            }
             NetworkElapsedSeconds += Runner.DeltaTime;
             var nextAct = CalculateAct();
             if (nextAct != (NightAct)NetworkAct) NetworkAct = (byte)nextAct;
@@ -110,6 +117,7 @@ namespace UltimaCinta.Data
         private void Update()
         {
             if (_networkStarted || _localFinished || gameConfig == null || gameConfig.RealNightDurationMinutes <= 0f) return;
+            if (_world && _world.ReadyToLeave) return;
             _localElapsedSeconds += Time.deltaTime;
             var nextAct = CalculateAct();
             if (nextAct != _localAct)
