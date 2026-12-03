@@ -1,5 +1,11 @@
 # PROGRESS — Última Cinta
 
+## Dificultad cooperativa · 03/12/2026
+
+- [ ] Fase 1 en revisión. Unity 6000.5.6f1 batchmode, salida 0, sin errores CS. CoopDifficultyCheck.Run 12/12 sobre GameConfig.asset (Logs/coop-difficulty.log). Selector de sala para 2–4, nivel replicado en NightClock. Difícil/Extremo/Pesadilla multiplican drenaje de cordura (1,25/1,5/2), autonomía de cámara (85/65/45 %) y ritmo de actividad (1,1/1,25/1,4 más 0,1 por vivo adicional a partir del tercero). Un vivo recupera tasas normales sin reponer recursos. Pendiente validar sala, salida del creador y balance humano.
+- [ ] Fase 2. Cuadros eléctricos, espejos, altares y radios sincronizados. Incorporar cinemáticas del fantasma en los símbolos y en los puntos de interacción, con puesta en escena ligada al lugar, sin pausar a otros clientes. Validar interrupciones, reintento y alternativa para un superviviente.
+- [ ] Fases siguientes. Enemigos secundarios en Extremo y Pesadilla sin evidencias falsas, ritual adaptativo y pruebas con 1–4 clientes. El Poseído queda fuera de esta entrega.
+
 ## Checklist activa V2 — Terror cooperativo para cuatro jugadores
 
 Fuente: `Docs/PLAN_MEJORAS_V2.md`. Todas las tareas V2 empiezan pendientes: este documento no acredita que se hayan implementado. Los checks de V1 se conservan abajo como historial, no como evidencia de la build actual. Las regresiones reportadas vuelven a abrir la validación correspondiente.

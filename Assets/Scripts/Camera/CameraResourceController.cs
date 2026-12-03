@@ -33,8 +33,12 @@ namespace UltimaCinta.CameraSystem
         public bool BatteryDepleted => _inventory && _inventory.HasCamcorder && _batteryMinutes <= 0f;
         public float CurrentFieldOfView => playerCamera != null ? playerCamera.fieldOfView : gameConfig.CameraFieldOfView;
         public bool NightVisionEnabled => _nightVision;
+        private NightClock _partyClock;
+        private Vector3 Party => _partyClock ? _partyClock.PartyFactors : Vector3.one;
+
         private void Awake()
         {
+            _partyClock = FindAnyObjectByType<NightClock>(FindObjectsInactive.Include);
             if (gameConfig == null) gameConfig = Resources.Load<GameConfig>("GameConfig");
             if (playerCamera == null) playerCamera = GetComponentInChildren<Camera>();
             _inventory = GetComponent<UltimaCinta.Player.PlayerInventory>();
@@ -59,11 +63,11 @@ namespace UltimaCinta.CameraSystem
         {
             if (!_powered || gameConfig == null) return;
             var drainMultiplier = _nightVision ? gameConfig.NightVisionBatteryMultiplier : 1f;
-            _batteryMinutes = Mathf.Max(0f, _batteryMinutes - deltaTime / 60f * drainMultiplier);
+            _batteryMinutes = Mathf.Max(0f, _batteryMinutes - deltaTime / 60f * drainMultiplier / Party.y);
             if (IsRecording)
             {
                 RecordedTime += deltaTime;
-                _tapeMinutes = Mathf.Max(0f, _tapeMinutes - deltaTime / 60f);
+                _tapeMinutes = Mathf.Max(0f, _tapeMinutes - deltaTime / 60f / Party.y);
             }
             if (_batteryMinutes <= 0f || _tapeMinutes <= 0f) { _powered = false; _nightVision = false; }
             ResourcesChanged?.Invoke();

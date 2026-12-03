@@ -293,7 +293,7 @@ namespace UltimaCinta.Ghost
             _stateTimer += deltaTime;
             _sessionTimer += deltaTime;
             _wanderTimer += deltaTime;
-            _huntCooldown = Mathf.Max(0f, _huntCooldown - deltaTime);
+            _huntCooldown = Mathf.Max(0f, _huntCooldown - deltaTime * HuntRate);
             _playerScanTimer -= deltaTime;
             if (_playerScanTimer <= 0f)
             {
@@ -454,6 +454,9 @@ namespace UltimaCinta.Ghost
             _speedScale = _enragedScale;
             ApplySpeed();
         }
+
+        private float HuntRate => _clock ? _clock.PartyFactors.z : 1f;
+
 
         private float BaseSpeed()
         {
@@ -715,7 +718,7 @@ namespace UltimaCinta.Ghost
             if (nearest == null) return false;
             var distance = Vector3.Distance(transform.position, nearest.position);
             var extended = AveragePlayerSanity() <= _config.ExtendedDetectionSanityThreshold;
-            return _stateTimer >= _config.GhostActivityIntervalSeconds * (1f - _aggression) &&
+            return _stateTimer >= _config.GhostActivityIntervalSeconds * (1f - _aggression) / HuntRate &&
                    distance <= _config.GhostHuntStartDistance * (extended ? 1.5f : 1f);
         }
 

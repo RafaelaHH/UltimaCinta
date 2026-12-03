@@ -6,6 +6,20 @@ namespace UltimaCinta.Data
     {
         [SerializeField] private GameAtmosphereConfig atmosphere = new GameAtmosphereConfig();
         public GameAtmosphereConfig Atmosphere => atmosphere;
+        [Header("Cooperativo · Difícil / Extremo / Pesadilla")]
+        public Vector3 coopSanity = new Vector3(1.25f, 1.5f, 2f);
+        public Vector3 coopAutonomy = new Vector3(.85f, .65f, .45f);
+        public Vector3 coopActivity = new Vector3(1.1f, 1.25f, 1.4f);
+        [Min(0)] public float activityPerExtraPlayer = .1f;
+
+        public Vector3 PartyFactors(int tier, int living)
+        {
+            if (living < 2) return Vector3.one;
+            int i = Mathf.Clamp(tier, 0, 2);
+            return new Vector3(coopSanity[i], Mathf.Max(.01f, coopAutonomy[i]),
+                coopActivity[i] + (living - 2) * activityPerExtraPlayer);
+        }
+
         [Header("Voz de proximidad")]
         [Min(1f)] public float voiceRange = 16f;
         [Min(.1f)] public float voiceNear = 2f;

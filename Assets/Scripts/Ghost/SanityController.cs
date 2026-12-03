@@ -33,8 +33,12 @@ namespace UltimaCinta.Ghost
 
         public void Reduce(float amount) { if (!_dead && amount > 0f) { currentSanity = Mathf.Max(0f, currentSanity - amount); Debug.Log($"[Fase 3] Cordura reducida por estímulo externo: {currentSanity:0}.", this); } }
 
+        private NightClock _partyClock;
+        private Vector3 Party => _partyClock ? _partyClock.PartyFactors : Vector3.one;
+
         private void Awake()
         {
+            _partyClock = FindAnyObjectByType<NightClock>(FindObjectsInactive.Include);
             if (playerCamera == null) playerCamera = GetComponentInChildren<Camera>();
             if (gameConfig == null) gameConfig = Resources.Load<GameConfig>("GameConfig");
             if (currentSanity < 0f && gameConfig != null) currentSanity = gameConfig.StartingSanity;
@@ -77,7 +81,7 @@ namespace UltimaCinta.Ghost
             {
                 var distance = Vector3.Distance(transform.position, ghost.transform.position);
                 nearGhost = distance < gameConfig.GhostInterferenceRange;
-                if (nearGhost) currentSanity -= gameConfig.GhostSanityDrainPerSecond * Time.deltaTime;
+                if (nearGhost) currentSanity -= gameConfig.GhostSanityDrainPerSecond * Party.x * Time.deltaTime;
             }
             _lightRefreshTimer -= Time.deltaTime;
             if (_lightRefreshTimer <= 0f)
@@ -90,7 +94,7 @@ namespace UltimaCinta.Ghost
                 if (light != null && light.enabled && light.intensity > 0f &&
                     Vector3.Distance(light.transform.position, transform.position) < gameConfig.GhostInterferenceRange)
                 { lit = true; break; }
-            currentSanity -= FieldSanityDrain(lit) * Time.deltaTime;
+            currentSanity -= FieldSanityDrain(lit) * Party.x * Time.deltaTime;
             currentSanity = Mathf.Clamp(currentSanity, 0f, gameConfig.MaximumSanity);
 
             var atZero = currentSanity <= 0.01f;
