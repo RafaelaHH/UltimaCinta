@@ -138,6 +138,12 @@ namespace UltimaCinta.Editor
             BuildWindows(true, false, "Builds/V2-12-Rebobinado/UltimaCinta.exe");
         }
 
+        public static void BuildVanRepairs()
+        {
+            VanRepairsCheck.PrepareScene();
+            BuildWindows(true, false, "Builds/V2-13-Rebobinado/UltimaCinta.exe");
+        }
+
         public static void BuildRebobinadoDistribution()
         {
             BuildRebobinado();

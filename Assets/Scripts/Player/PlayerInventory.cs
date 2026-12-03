@@ -45,7 +45,7 @@ namespace UltimaCinta.Player
                 GUI.Box(new Rect(left + 2f, barY + 2f, (width - 4f) * stamina.NormalizedValue, 12f), GUIContent.none);
                 GUI.color = Color.white;
             }
-            var tools = $"TOOLS [1] {GetItem(0)?.DisplayName ?? "Vacío"}  [2] {GetItem(1)?.DisplayName ?? "Vacío"}  [3] {GetItem(2)?.DisplayName ?? "Vacío"}  |  {(HasCamcorder ? "CAMCORDER" : "SIN CAMCORDER")}  [Q] Usar [G] Soltar";
+            var tools = $"TOOLS [1] {GetItem(0)?.Label ?? "Vacío"}  [2] {GetItem(1)?.Label ?? "Vacío"}  [3] {GetItem(2)?.Label ?? "Vacío"}  |  {(HasCamcorder ? "CAMCORDER" : "SIN CAMCORDER")}  [Q] Usar [G] Soltar";
             GUI.Label(new Rect(left, toolsY, Screen.width - left * 2f, 24f), tools);
             if (!string.IsNullOrEmpty(_notification) && Time.unscaledTime < _notificationExpiresAt)
             {
@@ -161,9 +161,10 @@ namespace UltimaCinta.Player
         private void RefreshHeldProp()
         {
             if (_heldProp != null) Destroy(_heldProp.gameObject);
+            _heldProp = null;
             var cameraTransform = GetComponentInChildren<Camera>()?.transform;
             var item = GetItem(SelectedSlot);
-            if (cameraTransform == null || item == null) return;
+            if (cameraTransform == null || item == null || item.IsProgressionKey) return;
 
             var prop = new GameObject($"ObjetoEnMano_{item.DisplayName}");
             prop.name = $"ObjetoEnMano_{item.DisplayName}";

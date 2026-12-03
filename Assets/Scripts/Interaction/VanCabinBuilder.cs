@@ -156,11 +156,13 @@ namespace UltimaCinta.Interaction
             {
                 var pickup = supplies[index];
                 if (pickup == null) continue;
+                pickup.EnsureVisual();
                 var side = index % 2 == 0 ? -1f : 1f;
                 var shelfIndex = index / 2;
                 var column = shelfIndex % perShelf;
                 var level = Mathf.Min(shelfLevels.Length - 1, shelfIndex / perShelf);
                 pickup.transform.rotation = interior.rotation;
+                OrientShelfSupply(pickup, interior);
                 if (!TryGetRendererBounds(pickup.transform, out var bounds)) continue;
                 var size = Vector3.Max(bounds.size, Vector3.one * 0.01f);
                 var fit = Mathf.Min(1f, Mathf.Min(bayWidth - 0.06f, 0.34f) / Mathf.Max(size.x, size.z, size.y));
@@ -181,6 +183,31 @@ namespace UltimaCinta.Interaction
                 }
             }
         }
+
+        private static void OrientShelfSupply(PickupInteractable pickup, Transform interior)
+        {
+            if (!pickup.Item) return;
+            bool pills = pickup.Item.Kind == UltimaCinta.Data.InventoryItemKind.SanityPills;
+            if (!pills && pickup.Item.DisplayName is not ("Vela blanca" or "Vela negra" or "Campana" or "Agua bendita" or "Incienso" or "Sal")) return;
+            var visual = pickup.transform.Find($"Modelo_{pickup.Item.DisplayName}");
+            if (!visual) return;
+            if (pickup.Item.VisualPrefab) visual.localRotation = pickup.Item.VisualPrefab.transform.localRotation;
+            var bounds = ItemVisualFactory.GetVisualBounds(visual.gameObject);
+            float sideways = Vector3.Dot(bounds.size, Abs(interior.right));
+            float depth = Vector3.Dot(bounds.size, Abs(interior.forward));
+            if (pills)
+            {
+                if (bounds.size.y > Mathf.Max(sideways, depth))
+                    visual.localRotation = Quaternion.Euler(0f, 0f, 90f) * visual.localRotation;
+                return;
+            }
+            if (bounds.size.y >= Mathf.Max(sideways, depth) * .95f) return;
+            var upAxis = sideways >= depth ? Vector3.right : Vector3.forward;
+            visual.localRotation = Quaternion.FromToRotation(upAxis, Vector3.up) * visual.localRotation;
+        }
+
+        private static Vector3 Abs(Vector3 vector) =>
+            new Vector3(Mathf.Abs(vector.x), Mathf.Abs(vector.y), Mathf.Abs(vector.z));
 
         private static bool TryGetRendererBounds(Transform root, out Bounds bounds)
         {

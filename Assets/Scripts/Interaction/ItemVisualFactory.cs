@@ -16,7 +16,7 @@ namespace UltimaCinta.Interaction
 
             visual.name = $"Modelo_{item.DisplayName}";
             visual.transform.localPosition = Vector3.zero;
-            visual.transform.localRotation = Quaternion.identity;
+            if (item.VisualPrefab) visual.transform.localRotation = item.VisualPrefab.transform.localRotation;
             DisablePhysics(visual);
             FitToExtent(visual.transform, maximumExtent);
             return visual;

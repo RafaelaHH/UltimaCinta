@@ -28,7 +28,7 @@ namespace UltimaCinta.Interaction
         public UltimaCinta.Data.InventoryItem Item => item;
         public string Prompt => !Available
             ? $"{item?.DisplayName} disponible en {AvailabilityLabel}"
-            : item != null ? $"E — recoger {item.DisplayName} · {RemainingStock} disponibles" : "";
+            : item != null ? $"E — recoger {item.Label} · {RemainingStock} disponibles" : "";
 
         private string AvailabilityLabel => availableFrom switch
         {
@@ -143,10 +143,10 @@ namespace UltimaCinta.Interaction
             foreach (var collider in GetComponentsInChildren<Collider>(true)) collider.enabled = visible;
         }
         public void SetItem(UltimaCinta.Data.InventoryItem definition) { item = definition; EnsureVisual(); }
-        private void EnsureVisual()
+        internal void EnsureVisual()
         {
             if (item == null || GetComponentInChildren<Renderer>(true) != null) return;
-            ItemVisualFactory.CreateVisual(item, transform, 0.4f);
+            ItemVisualFactory.CreateVisual(item, transform, item.Kind == InventoryItemKind.SanityPills ? .11f : .4f);
         }
         public bool Interact(GameObject interactor)
         {

@@ -6,6 +6,12 @@ Fuente: `Docs/PLAN_MEJORAS_V2.md`. Todas las tareas V2 empiezan pendientes: este
 
 Estados: `[ ]` pendiente o no verificado; `[x]` implementado y probado según criterio. Añadir evidencia, comando, ruta, resultado observado y limitaciones al cerrar cada fase. No marcar una prueba manual sin realizarla. Ejecutar una fase a la vez y solicitar aceptación del usuario antes de avanzar, según `AGENTS.md`.
 
+### Camioneta y llaves · V2-13
+
+- [x] Velas, incensario y recipientes apoyados y orientados según su forma. Las pastillas tienen su malla a escala reducida y se retiraron las piezas provisionales junto al equipo. Capturas de los estantes en `Logs/cabina-estante--1.png` y `Logs/cabina-estante-1.png`.
+- [x] Las llaves se recogen y se registran con su nombre en español. Tras recogerlas desaparece su modelo del mundo y se oculta la representación en primera persona. Se conservan los identificadores que consultan las puertas.
+- [x] Build Windows en `Builds/V2-13-Rebobinado/UltimaCinta.exe`. Prueba individual en Play Mode con `UltimaCinta.Editor.VanRepairsCheck.Run`. Registros en `Logs/cabina-build.log` y `Logs/cabina-play.log`.
+
 ### Visibilidad y ataque · V2-12
 
 - [x] Espejo de pie de 1,20 m en el recibidor y fotografía del comedor reposicionados delante de sus muros. La comprobación en Play Mode confirmó que ambas zonas de interacción quedan accesibles. Capturas en `Logs/campo-Apparition.png` y `Logs/campo-FreezingTemperature.png`.
