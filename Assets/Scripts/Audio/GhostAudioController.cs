@@ -12,6 +12,7 @@ namespace UltimaCinta.Audio
         [SerializeField] private GameConfig gameConfig;
         private AudioSource _source;
         private float _nextHuntCueTime;
+        private float _nextSobTime;
 
         private void Awake()
         {
@@ -58,8 +59,10 @@ namespace UltimaCinta.Audio
                 GhostSoundProfile.Vampire => state == GhostState.Hunting ? "Voces" : "Susurro",
                 _ => state == GhostState.Hunting && !repeat ? "Grito" : "Voces"
             };
+            if (key == "Sollozo" && Time.time < _nextSobTime) return;
             var clip = Resources.Load<AudioClip>("ArchiveAudio/" + key);
             if (!clip) return;
+            if (key == "Sollozo") _nextSobTime = Time.time + clip.length + gameConfig.Audio.WraithSobSilenceSeconds;
             if (!repeat) _source.Stop();
             _source.PlayOneShot(clip,
                 gameConfig.Audio.GhostVolume * (repeat ? 0.72f : 1f));

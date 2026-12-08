@@ -28,6 +28,7 @@ namespace UltimaCinta.Data
         [SerializeField, Min(0.1f)] private float ghostMinDistanceMeters = 1.5f;
         [SerializeField, Min(0.1f)] private float ghostMaxDistanceMeters = 22f;
         [SerializeField, Min(0.1f)] private float ghostHuntCueIntervalSeconds = 7f;
+        [SerializeField, Min(0f)] private float wraithSobSilenceSeconds = 25f;
 
         [Header("Miedo")]
         [SerializeField, Min(0f)] private float heartbeatSanityThreshold = 45f;
@@ -61,6 +62,7 @@ namespace UltimaCinta.Data
         public float GhostMinDistanceMeters => ghostMinDistanceMeters;
         public float GhostMaxDistanceMeters => ghostMaxDistanceMeters;
         public float GhostHuntCueIntervalSeconds => ghostHuntCueIntervalSeconds;
+        public float WraithSobSilenceSeconds => wraithSobSilenceSeconds;
         public float HeartbeatSanityThreshold => heartbeatSanityThreshold;
         public float HeartbeatIntervalAtThresholdSeconds => heartbeatIntervalAtThresholdSeconds;
         public float HeartbeatIntervalAtZeroSeconds => heartbeatIntervalAtZeroSeconds;

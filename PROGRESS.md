@@ -1,5 +1,11 @@
 # PROGRESS — Última Cinta
 
+## Llanto de la Llorona (Espectro) · 07/12/2026
+
+- Se recortó la grabación existente de 18,43 s a 2 s con fundido de salida. El enemigo, la evidencia de la cuna y el rebobinado usan el mismo recurso. El controlador deja 25 s de silencio después del sollozo antes de poder repetirlo.
+- Prueba con reloj y salida de audio simulados sobre el controlador real. El Espectro emitió el sollozo a los 0 y 27 s y el grito de cacería a los 2 s. Los cambios de estado y los avisos periódicos dentro del intervalo no reiniciaron el llanto. Registro en `Logs/llorona-vg5mz3-audio-qa.log`. Pendiente la escucha en partida.
+- Unity 6000.5.6f1 compiló las tres escenas para Windows con salida 0. Comando desde la raíz: `Unity.exe -batchmode -nographics -quit -job-worker-count 4 -projectPath . -executeMethod UltimaCinta.Editor.UltimaCintaGeneratedMansionRestore.BuildMissionsQA -buildOutput Builds/llorona-vg5mz3/UltimaCinta.exe -logFile Logs/llorona-vg5mz3-build.log`. El recurso importado mide 2,064 s. Se verificaron por SHA-256 los 331 archivos del ZIP antes de reemplazar `Descargas/Ultima Cinta.zip`.
+
 ## Orientación y grabación de evidencias · 03/12/2026
 
 - HUD y minimapa comparten el objetivo de investigación. La flecha blanca orientada representa al investigador y el círculo azul señala la estación activa. El encabezado indica sala y planta, y la leyenda indica el piso de las pistas que están en otro nivel. El monitor, el diario y las tareas explican R para grabar y E para medir, con N para las lecturas ópticas.
