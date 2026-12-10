@@ -118,15 +118,6 @@ namespace UltimaCinta.UI
                 $"SHARED MODE · HASTA {MaximumPlayers} INVESTIGADORES");
         }
 
-        private static readonly string[] Levels = { "DIFÍCIL", "EXTREMO", "PESADILLA" };
-
-        internal static int RoomLevel(NetworkRunner runner)
-        {
-            var info = runner.SessionInfo;
-            return info != null && info.IsValid && info.Properties.TryGetValue("difficulty", out var value)
-                && value.IsInt ? Mathf.Clamp((int)value, 0, Levels.Length - 1) : 0;
-        }
-
         private void DrawWaitingRoom()
         {
             GameMenuStyles.DrawBackdrop();
@@ -142,22 +133,10 @@ namespace UltimaCinta.UI
             GameMenuStyles.DrawBody(new Rect(panel.x + 48f * scale, panel.y + 124f * scale, panel.width - 96f * scale, 76f * scale),
                 $"Sala: {_roomName}\nInvestigadores: {count}/{MaximumPlayers}");
             var canStart = _runner != null && _runner.IsRunning && _runner.IsSceneAuthority && !_startingMatch;
-            if (count > 1)
-            {
-                int level = RoomLevel(_runner);
-                var area = new Rect(panel.center.x - 160f * scale, panel.y + 207f * scale, 320f * scale, 44f * scale);
-                if (canStart)
-                {
-                    if (GameMenuStyles.Button(area, "DIFICULTAD  ·  " + Levels[level] + "  >"))
-                        _runner.SessionInfo.UpdateCustomProperties(new Dictionary<string, SessionProperty>
-                            { ["difficulty"] = (level + 1) % Levels.Length });
-                }
-                else GameMenuStyles.DrawBody(area, "DIFICULTAD  ·  " + Levels[level]);
-            }
-            if (canStart && GameMenuStyles.Button(new Rect(panel.center.x - 160f * scale, panel.y + 282f * scale, 320f * scale, 46f * scale), "INICIAR PARTIDA"))
+            if (canStart && GameMenuStyles.Button(new Rect(panel.center.x - 160f * scale, panel.y + 218f * scale, 320f * scale, 46f * scale), "INICIAR PARTIDA"))
                 StartMatch();
             if (!canStart)
-                GameMenuStyles.DrawBody(new Rect(panel.x + 48f * scale, panel.y + 282f * scale, panel.width - 96f * scale, 50f * scale),
+                GameMenuStyles.DrawBody(new Rect(panel.x + 48f * scale, panel.y + 218f * scale, panel.width - 96f * scale, 50f * scale),
                     _startingMatch ? "Cargando la mansión..." : "Esperando a que el creador inicie la partida.");
             if (GameMenuStyles.Button(new Rect(panel.center.x - 160f * scale, panel.yMax - 70f * scale, 320f * scale, 42f * scale), "SALIR DE LA SALA", true))
                 ReturnToTitle();
@@ -289,7 +268,6 @@ namespace UltimaCinta.UI
                     // mayúsculas y, con otro nombre, Photon crearía una sala nueva en silencio.
                     SessionName = !create && found != null ? found.Name : _roomName,
                     PlayerCount = MaximumPlayers,
-                    SessionProperties = create ? new Dictionary<string, SessionProperty> { ["difficulty"] = 0 } : null,
                     EnableClientSessionCreation = create,
                     Scene = sceneInfo,
                     SceneManager = sceneManager,

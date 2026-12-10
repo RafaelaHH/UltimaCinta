@@ -46,6 +46,12 @@ namespace UltimaCinta.Interaction
             if (!supply || !player || !supply.ContainsInvestigator(player.transform.position)) return false;
             if (world && !world.Briefed)
             {
+                var inventory = player.GetComponent<UltimaCinta.Player.PlayerInventory>();
+                if (supply.NeedsFlashlight(inventory))
+                {
+                    inventory.ShowMessage(VanSupplyInteractable.FlashlightHint);
+                    return false;
+                }
                 world.RequestTapeAction(0, player);
                 player.GetComponent<UltimaCinta.Player.PlayerInventory>()?.ShowMessage("Busca actividad en la casa. Para documentar evidencias, pulsa R para grabar y mide con E. J abre las tareas.");
                 return true;

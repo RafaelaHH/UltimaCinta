@@ -33,7 +33,9 @@ namespace UltimaCinta.UI
         private bool showingFace;
         private float faceStart;
         private AudioSource encounterAudio;
-        internal string IntroObjective => world && !world.Briefed ? "Revisa el informe en el monitor de la camioneta [E]." : world ? world.Encounter switch
+        internal string IntroObjective => world && world.Encounter == EncounterPhase.Explore && van && van.NeedsFlashlight(inventory)
+            ? VanSupplyInteractable.FlashlightHint
+            : world && !world.Briefed ? "Revisa el informe en el monitor de la camioneta [E]." : world ? world.Encounter switch
         {
             EncounterPhase.Investigate => world.InFavoriteRoom(transform.position) ? "Estás en la sala de la señal. Activa la visión nocturna [N]." :
                 "Investiga la señal en la sala morada con la visión nocturna [N].",

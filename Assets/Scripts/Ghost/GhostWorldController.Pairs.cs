@@ -16,7 +16,7 @@ namespace UltimaCinta.Ghost
         [Networked] private int BrokenPairs { get; set; }
         private readonly Collider[] letterTargets = new Collider[3];
         public void RegisterLetter(int symbol, Collider target) => letterTargets[symbol] = target;
-        private int RoundCount => SingleAltarRound ? 1 : 2 + _clock.PartyTier;
+        private int RoundCount => SingleAltarRound ? 1 : 2 + UltimaCinta.Data.GameConfig.PartyIndex(StartingPartySize);
         public bool PairsPending => IsNetworkSession && PairRequired && PairRound < RoundCount;
         public int Mechanism => SingleAltarRound ? 1 : (ArchiveSymbol(0) + PairRound) % 3;
         private static readonly string[] Mechanisms = { "Electricidad", "Altares", "Radios" };
@@ -70,11 +70,15 @@ namespace UltimaCinta.Ghost
                 if (wait > 0) return $"Circuito interrumpido · reintento en {Mathf.CeilToInt(wait)} s";
                 string pair = ArchiveInscription.Symbols[LeftSymbol] + " + " + ArchiveInscription.Symbols[RightSymbol];
                 float remaining = HoldUntil.RemainingTime(Runner) ?? gameConfig.pairedHoldSeconds;
-                string action = Mechanism switch {
-                    0 => "Sube la palanca en " + ArchiveInscription.Symbols[LeftSymbol] + " y rearma el fusible en " + ArchiveInscription.Symbols[RightSymbol],
-                    1 => "Enciende la vela en " + ArchiveInscription.Symbols[RightSymbol] + " y después la ofrenda en " + ArchiveInscription.Symbols[LeftSymbol],
-                    _ => $"Sintoniza ambas radios en el canal {NeededChannel}"
-                };
+                if (Mechanism == 1)
+                {
+                    string first = ArchiveInscription.Symbols[RightSymbol];
+                    string second = ArchiveInscription.Symbols[LeftSymbol];
+                    return $"Altares · Pulsa E para encender la vela de {first}. Después, otro jugador enciende la de {second} con E. Apunten cada uno a su vela y mantengan E a la vez ({Mathf.CeilToInt(remaining)} s).";
+                }
+                string action = Mechanism == 0
+                    ? "Sube la palanca en " + ArchiveInscription.Symbols[LeftSymbol] + " y rearma el fusible en " + ArchiveInscription.Symbols[RightSymbol]
+                    : $"Sintoniza ambas radios en el canal {NeededChannel}";
                 return $"{Mechanisms[Mechanism]} · {pair} · {action}. Mantengan E los dos ({Mathf.CeilToInt(remaining)} s).";
             }
         }
@@ -112,7 +116,7 @@ namespace UltimaCinta.Ghost
                 HoldUntil = default;
                 PreparedStations = RadioChannels = 0;
                 BrokenPairs++;
-                RetryUntil = TickTimer.CreateFromSeconds(Runner, gameConfig.pairedRetrySeconds[_clock.PartyTier]);
+                RetryUntil = TickTimer.CreateFromSeconds(Runner, gameConfig.pairedRetrySeconds[UltimaCinta.Data.GameConfig.PartyIndex(StartingPartySize)]);
                 Agent?.HearNoise(letterTargets[LeftSymbol].bounds.center, 1f);
                 return;
             }

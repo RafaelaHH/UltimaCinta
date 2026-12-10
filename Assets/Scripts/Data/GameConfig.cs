@@ -6,7 +6,7 @@ namespace UltimaCinta.Data
     {
         [SerializeField] private GameAtmosphereConfig atmosphere = new GameAtmosphereConfig();
         public GameAtmosphereConfig Atmosphere => atmosphere;
-        [Header("Cooperativo · Difícil / Extremo / Pesadilla")]
+        [Header("Cooperativo · Equipos de 2, 3 y 4 jugadores")]
         [Min(.1f)] public float pairedHoldSeconds = 10f;
         public Vector3 pairedRetrySeconds = new Vector3(15, 30, 45);
         [Min(.1f)] public float archiveShotSeconds = 2.4f;
@@ -17,12 +17,14 @@ namespace UltimaCinta.Data
         public Vector3 coopActivity = new Vector3(1.1f, 1.25f, 1.4f);
         [Min(0)] public float activityPerExtraPlayer = .1f;
 
-        public Vector3 PartyFactors(int tier, int living)
+        public static int PartyIndex(int players) => Mathf.Clamp(players - 2, 0, 2);
+
+        public Vector3 PartyFactors(int players)
         {
-            if (living < 2) return Vector3.one;
-            int i = Mathf.Clamp(tier, 0, 2);
+            if (players < 2) return Vector3.one;
+            int i = PartyIndex(players);
             return new Vector3(coopSanity[i], Mathf.Max(.01f, coopAutonomy[i]),
-                coopActivity[i] + (living - 2) * activityPerExtraPlayer);
+                coopActivity[i] + (players - 2) * activityPerExtraPlayer);
         }
 
         [Header("Voz de proximidad")]

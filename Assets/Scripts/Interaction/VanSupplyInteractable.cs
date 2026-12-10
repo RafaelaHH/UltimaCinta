@@ -19,6 +19,14 @@ namespace UltimaCinta.Interaction
         public bool UsesSharedStock => useSharedStock;
         public UltimaCinta.Data.GameConfig Config => gameConfig;
         internal IReadOnlyList<PickupInteractable> Supplies => _supplies;
+        internal const string FlashlightHint = "Recoge la linterna con E y enciéndela con F. Sin ella verás muy poco en la casa.";
+        private PickupInteractable flashlightStock;
+
+        internal bool NeedsFlashlight(PlayerInventory inventory)
+        {
+            return inventory && flashlightStock && flashlightStock.Available && flashlightStock.RemainingStock > 0 &&
+                !inventory.HasCollected(flashlightStock.Item) && !inventory.ContainsItem("linterna");
+        }
 
         public void ConfigureSharedStock(UltimaCinta.Data.GameConfig config, UltimaCinta.Data.InventoryItem journal)
         {
@@ -83,6 +91,7 @@ namespace UltimaCinta.Interaction
             }
             _vanTriggerWasEnabled = _vanTrigger.enabled;
             CacheSupplies();
+            flashlightStock = _supplies.Find(p => p.Item && string.Equals(p.Item.DisplayName, "linterna", System.StringComparison.OrdinalIgnoreCase));
             CacheVehicleParts();
             BuildInterior();
             var entryLightObject = new GameObject("Luz de acceso de camioneta");

@@ -1,5 +1,13 @@
 # PROGRESS — Última Cinta
 
+## Inicio de la investigación y altares
+
+La guía de la camioneta aparece al comenzar cada partida. Cada investigador recoge primero la linterna mientras haya existencias, la enciende con F y revisa el monitor con E. El diario indica que ambos altares se encienden con E, en orden, y que cada investigador debe seguir apuntando a su vela durante la cuenta.
+
+## Dificultad automática por tamaño inicial del grupo
+
+El lobby utiliza el número de participantes al comenzar. Con dos o tres se leen las tres cartas y se completa una ronda de altares. Con cuatro se habilitan cuatro rondas y la galería. El balance usa la columna de configuración del tamaño del grupo.
+
 ## Archivo por tamaño del equipo · 09/12/2026
 
 Con dos o tres participantes, las tres cartas distintas habilitan una ronda de altares. Campana primero y Pozo después. Dos investigadores mantienen E durante 10 segundos para abrir el archivo. Con cuatro se conserva la ruta completa.

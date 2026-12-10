@@ -6,20 +6,16 @@ public static class CoopDifficultyCheck
     public static void Run()
     {
         var config = UnityEditor.AssetDatabase.LoadAssetAtPath<GameConfig>("Assets/Scripts/Data/GameConfig.asset");
+        var previous = Vector3.one;
         for (int players = 1; players <= 4; players++)
         {
-            var last = Vector3.one;
-            for (int tier = 0; tier < 3; tier++)
-            {
-                var v = config.PartyFactors(tier, players);
-                if (players == 1 ? v != Vector3.one :
-                    v.x <= last.x || v.y >= last.y || v.y <= 0 || v.z <= last.z ||
-                    v.z <= config.PartyFactors(tier, players - 1).z)
-                    throw new System.Exception($"Balance incorrecto {players}/{tier}");
-                last = v;
-            }
+            var factors = config.PartyFactors(players);
+            if (players == 1 ? factors != Vector3.one :
+                factors.x <= previous.x || factors.y >= previous.y || factors.y <= 0 || factors.z <= previous.z)
+                throw new System.Exception($"Balance incorrecto para {players} jugadores");
+            previous = factors;
         }
         Debug.Log("Balance de la configuración de la mansión");
-        Debug.Log("COOP_CHECK 12/12");
+        Debug.Log("COOP_CHECK 4/4");
     }
 }

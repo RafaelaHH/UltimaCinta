@@ -6,7 +6,7 @@ namespace UltimaCinta.Ghost
 {
     public sealed partial class GhostWorldController
     {
-        [Networked] private int StartingPartySize { get; set; }
+        [Networked] public int StartingPartySize { get; private set; }
         public bool SingleAltarRound => IsNetworkSession && StartingPartySize is 2 or 3;
         [Networked] private NetworkBool ModeDrawn { get; set; }
         [Networked] private PlayerRef Adversary { get; set; }
@@ -94,7 +94,7 @@ namespace UltimaCinta.Ghost
                     TickPairs();
                     bool expectedShort = count is 2 or 3;
                     if (incomplete && ReadPages == 7 && SingleAltarRound == expectedShort &&
-                        (Seals == 0 && PairsPending && (expectedShort ? RoundCount == 1 && Mechanism == 1 && RightSymbol == 2 && LeftSymbol == 1 : RoundCount >= 2)))
+                        (Seals == 0 && PairsPending && (expectedShort ? RoundCount == 1 && Mechanism == 1 && RightSymbol == 2 && LeftSymbol == 1 : RoundCount == 4)))
                         Debug.Log("[Cartas QA] PASS jugadores="+count);
                 }
                 if (rosterArgument >= 0) Debug.Log($"[Plantilla QA] jugadores={count} jugadorFantasma={Possessed}");

@@ -163,6 +163,16 @@ namespace UltimaCinta.Interaction
                 Debug.LogWarning($"Pickup failed: '{name}' received no player object.", this);
                 return false;
             }
+            if (!string.Equals(item.DisplayName, "linterna", System.StringComparison.OrdinalIgnoreCase) &&
+                interactor.TryGetComponent<PlayerInventory>(out var bag))
+            {
+                var van = FindAnyObjectByType<VanSupplyInteractable>();
+                if (van && van.IsOccupant(interactor) && van.NeedsFlashlight(bag))
+                {
+                    bag.ShowMessage(VanSupplyInteractable.FlashlightHint);
+                    return false;
+                }
+            }
             if (_networkStarted)
             {
                 if (RemainingStock == 0 || Claimant != PlayerRef.None ||

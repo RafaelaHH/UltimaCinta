@@ -18,10 +18,8 @@ namespace UltimaCinta.Data
         [Networked] private int NetworkTotalPlayers { get; set; }
         [Networked] private int NetworkDisconnectedMask { get; set; }
         [Networked] private int NetworkDeadMask { get; set; }
-        [Networked] private int Difficulty { get; set; }
-        public int PartyTier => _networkStarted && StateBufferIsValid ? Difficulty : 0;
         public Vector3 PartyFactors => _networkStarted && StateBufferIsValid && gameConfig
-            ? gameConfig.PartyFactors(Difficulty, NetworkTotalPlayers - NetworkDeadPlayers)
+            ? gameConfig.PartyFactors(_world && _world.IsNetworkSession && _world.StartingPartySize > 0 ? _world.StartingPartySize : NetworkTotalPlayers)
             : Vector3.one;
 
         private float _localElapsedSeconds;
@@ -70,7 +68,6 @@ namespace UltimaCinta.Data
                 NetworkFinished = false;
                 NetworkVictory = false;
                 NetworkDeadPlayers = 0;
-                Difficulty = UltimaCinta.UI.NetworkLobbyController.RoomLevel(Runner);
                 int count = 0;
                 foreach (var player in Runner.ActivePlayers) count++;
                 NetworkTotalPlayers = Mathf.Max(1, count);
