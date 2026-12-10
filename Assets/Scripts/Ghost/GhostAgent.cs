@@ -939,6 +939,7 @@ namespace UltimaCinta.Ghost
                     hit.isTrigger = false;
                 }
                 if (body.isKinematic) continue;
+                hit.gameObject.layer = LayerMask.NameToLayer("LooseItems");
                 body.AddForce((hit.transform.position - transform.position + Vector3.up) * _config.PoltergeistObjectThrowForce,
                     ForceMode.Impulse);
                 break;

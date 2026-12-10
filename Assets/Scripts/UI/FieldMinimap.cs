@@ -21,6 +21,8 @@ namespace UltimaCinta.UI
         }
         private EvidenceTerminal[] sites;
         private ArchiveInscription[] letters;
+        private readonly string[] letterRooms = new string[ArchiveInscription.Symbols.Length];
+        private readonly HashSet<string> highlightedRooms = new();
         private NetworkPlayerAvatar avatar;
         private GhostWorldController world;
         private GUIStyle label, footer;
@@ -83,6 +85,8 @@ namespace UltimaCinta.UI
             foreach (var drop in FindObjectsByType<NetworkDroppedItem>()) TrackDrop(drop);
             sites=FindObjectsByType<EvidenceTerminal>();
             letters=FindObjectsByType<ArchiveInscription>();
+            foreach (var note in letters)
+                if (note && !note.seal) letterRooms[note.symbol] = world.IndoorMap.RoomAt(note.transform.position)?.name;
             // Include the vehicle and its stock in the ground floor extent.
             var van = FindAnyObjectByType<VanSupplyInteractable>();
             if (van && floors.TryGetValue('G',out var ground))
@@ -124,20 +128,34 @@ namespace UltimaCinta.UI
             GUI.color=Color.white;
             GUI.Label(new Rect(panel.x,panel.y,w,20),"Estás en " + (zone ? FieldRoomGuide.Name(zone.name) + " · " + LevelName(floor) : "camioneta / exterior"),label);
             EvidenceTerminal goal = null;
-            if (world.InvestigationTarget is GhostEvidence target)
+            bool recovering = world.TapeStage == 2 && world.CurrentType;
+            GhostEvidence? requested = recovering ? world.TraceDestination : world.InvestigationTarget;
+            if (requested is GhostEvidence target)
                 foreach (var station in sites)
                     if (station && station.Evidence==target) { goal=station; break; }
             char goalFloor=goal ? FloorAt(goal.transform.position) : floor;
-            var destination = objectives ? objectives.SignalRoom : null;
+            var destination = recovering || !objectives ? null : objectives.SignalRoom;
+            string goalHint = goal ? (recovering ? "E · Examina el escondite " + TapeTrace.Place(goal.Evidence)
+                : EvidenceTerminal.Guide(goal.Evidence)) : "";
             if (!destination && goal) destination = world.IndoorMap.RoomAt(goal.transform.position);
             char destinationFloor = destination ? destination.name[0] : floor;
+            highlightedRooms.Clear();
+            if (destination) highlightedRooms.Add(destination.name);
+            else if (!goal && (world.TapeStage >= 3 || world.Possessed))
+            {
+                for (int i = 0; i < letterRooms.Length; i++)
+                {
+                    bool needed = world.PairsPending ? world.PairUses(i) : (world.ReadPages & (1 << i)) == 0;
+                    if (needed && letterRooms[i] != null) highlightedRooms.Add(letterRooms[i]);
+                }
+            }
             foreach (var room in rooms)
             {
                 if (room.name[0]!=floor) continue;
                 var center=Project(room.box.center);
                 var size=new Vector2(room.box.size.x*k,room.box.size.z*k);
                 var rect=new Rect(center-size*.5f,size-Vector2.one);
-                Fill(rect,destination && destination.name==room.name ? DestinationColor : zone && room.name==zone.name ? new Color(.26f,.48f,.45f) : new Color(.2f,.27f,.29f));
+                Fill(rect,highlightedRooms.Contains(room.name) ? DestinationColor : zone && room.name==zone.name ? new Color(.26f,.48f,.45f) : new Color(.2f,.27f,.29f));
                 if(rect.width>room.name.Length*6 && rect.height>13) { GUI.color=Color.white; GUI.Label(rect,room.name.Substring(2),label); }
             }
             Vector3 nearest = default;
@@ -167,10 +185,6 @@ namespace UltimaCinta.UI
                 if (!item) { dropped.RemoveAt(i); continue; }
                 if (item.MapVisible && FloorAt(item.transform.position)==floor) Dot(item.transform.position,item.MapLabel);
             }
-            if (world.TapeStage==2)
-                foreach(var site in sites)
-                    if (site && site.Evidence==world.TraceDestination && FloorAt(site.transform.position)==floor)
-                        Dot(site.transform.position,"pieza de cinta");
             if (world.TapeStage>=3 || world.Possessed)
                 foreach(var note in letters)
                     if (note && !note.seal && (world.ReadPages & (1 << note.symbol))==0 && FloorAt(note.transform.position)==floor)
@@ -187,7 +201,7 @@ namespace UltimaCinta.UI
             GUIUtility.RotateAroundPivot(transform.eulerAngles.y,you);
             GUI.DrawTexture(arrowRect,arrow);
             GUI.matrix=oldMatrix;
-            GUI.Label(new Rect(panel.x+3,panel.yMax-91,w-6,19), destination ?
+            GUI.Label(new Rect(panel.x+3,panel.yMax-91,w-6,19), highlightedRooms.Count > 0 ?
                 "Morado · destino     Flecha · tú" : "Flecha · tú     Amarillo · objetos",label);
             footer ??= new GUIStyle(label) { wordWrap=true };
             bool optional = true;
@@ -211,7 +225,7 @@ namespace UltimaCinta.UI
                 action += " Usa la llave en el acceso al sótano.";
             if (goal)
             {
-                action = "Punto azul · " + EvidenceTerminal.Guide(goal.Evidence);
+                action = "Punto azul · " + goalHint;
                 if (goalFloor!=floor) action += "\nObjetivo en " + LevelName(goalFloor) + ".";
                 else action += "\nAcércate al objeto para investigarlo.";
             }
@@ -220,7 +234,7 @@ namespace UltimaCinta.UI
             {
                 string roomName = FieldRoomGuide.Name(destination.name);
                 action = (zone == destination ? "Estás en el destino" : "Ve a " + roomName) + " · " + LevelName(destinationFloor);
-                if (goal) action += "\nPunto azul · " + EvidenceTerminal.Guide(goal.Evidence);
+                if (goal) action += "\nPunto azul · " + goalHint;
                 else if (zone == destination) action += "\nActiva la visión nocturna [N].";
                 if (destinationFloor != floor && floors.TryGetValue(destinationFloor,out var otherFloor))
                 {

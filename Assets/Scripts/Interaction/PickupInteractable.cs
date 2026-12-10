@@ -41,6 +41,7 @@ namespace UltimaCinta.Interaction
         private void Awake()
         {
             if (availableFrom != NightAct.Arrival) _clock = FindAnyObjectByType<NightClock>(FindObjectsInactive.Include);
+            gameObject.layer = LayerMask.NameToLayer("LooseItems");
             EnsureVisual();
         }
 

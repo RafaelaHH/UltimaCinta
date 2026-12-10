@@ -176,6 +176,7 @@ namespace UltimaCinta.Interaction
             var visual = ItemVisualFactory.CreateVisual(_item, transform, 0.4f);
             if (visual == null) return;
             var bounds = ItemVisualFactory.GetVisualBounds(visual);
+            gameObject.layer = LayerMask.NameToLayer("LooseItems");
             var collider = GetComponent<BoxCollider>();
             if (collider == null) collider = gameObject.AddComponent<BoxCollider>();
             collider.center = transform.InverseTransformPoint(bounds.center);

@@ -1,5 +1,9 @@
 # PROGRESS — Última Cinta
 
+## Orientación y objetos sueltos
+
+El minimapa destaca en morado la sala de la pieza revelada al rebobinar y señala el escondite con un punto azul. Las cartas pendientes y las estaciones cooperativas también destacan en su planta. Los objetos recogibles, soltados o lanzados usan LooseItems para que el controlador de movimiento los atraviese.
+
 ## Inicio de la investigación y altares
 
 La guía de la camioneta aparece al comenzar cada partida. Cada investigador recoge primero la linterna mientras haya existencias, la enciende con F y revisa el monitor con E. El diario indica que ambos altares se encienden con E, en orden, y que cada investigador debe seguir apuntando a su vela durante la cuenta.

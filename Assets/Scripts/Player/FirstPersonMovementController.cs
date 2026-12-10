@@ -1,4 +1,4 @@
-﻿using UltimaCinta.Data;
+using UltimaCinta.Data;
 using UnityEngine;
 
 namespace UltimaCinta.Player
@@ -32,6 +32,7 @@ namespace UltimaCinta.Player
         private void Awake()
         {
             _characterController = GetComponent<CharacterController>();
+            _characterController.excludeLayers |= LayerMask.GetMask("LooseItems");
             _targetHeight = _characterController.height;
             if (viewPivot != null) _standingViewHeight = viewPivot.localPosition.y;
             if (inputReader == null) inputReader = GetComponent<PlayerInputReader>();
