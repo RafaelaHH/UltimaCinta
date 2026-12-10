@@ -64,6 +64,33 @@ namespace UltimaCinta.Editor
             Verify();
         }
 
+        private static void AddCloset(Transform room,float left,float right,float bottom,float top)
+        {
+            if (room.Find("Armario")) return;
+            var closet = PlaceModel(room,"Assets/Generated/Herramientas/armario.fbx",right-1.5f,top-1.5f,2f,"Armario");
+            var hide = closet.gameObject.AddComponent<HideoutInteractable>();
+            hide.SetHideoutType("armario");
+            hide.SetRoomBounds(new Vector2(left,bottom),new Vector2(right,top));
+        }
+
+        public static void BuildPossession()
+        {
+            var scene = EditorSceneManager.OpenScene(MansionGeneratorConstants.ScenePath);
+            var root = GameObject.Find(Root).transform;
+            foreach (bool west in new[]{true,false})
+            {
+                var names = west ? West : East;
+                float left = west ? -42.8f : 38f;
+                AddCloset(root.Find("G-"+names[3]),left,left+9,Rows[1],Rows[2]);
+                AddCloset(root.Find("G-"+names[4]),left+9,left+21,Rows[1],Rows[2]);
+            }
+            EditorSceneManager.MarkSceneDirty(scene);
+            if (!EditorSceneManager.SaveScene(scene)) throw new InvalidOperationException("No se guardaron los armarios");
+            MansionNavMeshBaker.BakeMansionNavMesh();
+            Verify();
+            UltimaCintaGeneratedMansionRestore.BuildMissionsQA();
+        }
+
         private static void BuildWing(Transform root, bool west)
         {
             var names = west ? West : East;
@@ -88,13 +115,7 @@ namespace UltimaCinta.Editor
                 if (id%2==0) Lamp(room,x,z);
                 var propName = (west ? PropsWest : PropsEast)[id];
                 PlaceModel(room, "Assets/Generated/Ambientacion/" + propName + ".fbx", left+2.1f,bottom+2.1f,2.1f,propName);
-                if (id is 1 or 5 or 7)
-                {
-                    var closet = PlaceModel(room,"Assets/Generated/Herramientas/armario.fbx",right-1.5f,top-1.5f,2f,"Armario");
-                    var hide = closet.gameObject.AddComponent<HideoutInteractable>();
-                    hide.SetHideoutType("armario");
-                    hide.SetRoomBounds(new Vector2(left,bottom),new Vector2(right,top));
-                }
+                if (id is 1 or 3 or 4 or 5 or 7) AddCloset(room,left,right,bottom,top);
             }
             if (!west)
             {
@@ -235,9 +256,9 @@ namespace UltimaCinta.Editor
                         throw new InvalidOperationException($"Umbral bloqueado en {x}, {z}: "+string.Join(", ",blockers.Select(c=>
                             $"{AnimationUtility.CalculateTransformPath(c.transform,null)} ({c.bounds})")));
                 }
-            if(root.GetComponentsInChildren<GhostRoomMarker>().Length!=18 || root.GetComponentsInChildren<HideoutInteractable>().Length!=6)
+            if(root.GetComponentsInChildren<GhostRoomMarker>().Length!=18 || root.GetComponentsInChildren<HideoutInteractable>().Length!=10)
                 throw new InvalidOperationException("Faltan salas o escondites de las alas.");
-            Debug.Log("[Alas QA] 18 salas accesibles desde el estudio, 4 umbrales despejados y 6 armarios.");
+            Debug.Log("[Alas QA] 18 salas accesibles desde el estudio, 4 umbrales despejados y 10 armarios.");
         }
     }
 }

@@ -17,17 +17,40 @@ namespace UltimaCinta.Editor
 
         private static readonly (string name, float seconds, bool loop)[] PlayerStates =
         {
-            ("Idle", 2f, true), ("Walk", 0.70f, true), ("Run", 0.52f, true), ("Crouch", 0.96f, true), ("Filmar", 2f, true), ("Attack", .65f, false)
+            ("Idle", 2f, true), ("Walk", 0.72f, true), ("Run", 0.54f, true), ("Crouch", 0.92f, true),
+            ("CrouchIdle", 2f, true), ("Filmar", 2f, true), ("Attack", .65f, false)
         };
 
-        internal static AnimatorController Build(string folder, Transform rig, Transform[] bones, SkinnedMeshRenderer skin, string type, bool player)
+        [MenuItem("Tools/UltimaCinta/Actualizar movimiento de los investigadores")]
+        public static void RebuildPlayerGaits()
+        {
+            const string prefabPath = "Assets/Prefabs/Player/Player.prefab";
+            var player = PrefabUtility.LoadPrefabContents(prefabPath);
+            try
+            {
+                foreach (Transform variant in player.transform.Find("RemotePlayerBody"))
+                {
+                    var rig = variant.Find("PlayerRig");
+                    var skin = rig.GetComponent<SkinnedMeshRenderer>();
+                    Build("Assets/Generated/Jugadores/Animacion/" + variant.name, rig, skin.bones, skin,
+                        variant.name, true, true);
+                }
+                AssetDatabase.SaveAssets();
+            }
+            finally { PrefabUtility.UnloadPrefabContents(player); }
+        }
+
+        internal static AnimatorController Build(string folder, Transform rig, Transform[] bones, SkinnedMeshRenderer skin,
+            string type, bool player, bool onlyGaits = false)
         {
             var path = folder + "/Movimiento.controller";
             var controller = AssetDatabase.LoadAssetAtPath<AnimatorController>(path) ?? AnimatorController.CreateAnimatorControllerAtPath(path);
             var machine = controller.layers[0].stateMachine;
             foreach (var (name, seconds, loop) in player ? PlayerStates : States)
             {
-                var source = MakeClip(rig, bones, type, name, seconds, loop);
+                bool playerGait = player && (name is "Walk" or "Run" or "Crouch" or "CrouchIdle");
+                if (onlyGaits && !playerGait) continue;
+                var source = MakeClip(rig, bones, type, name, seconds, loop, playerGait);
                 PlantOnFloor(source, rig, bones, skin, type, name);
                 var clip = GhostRigBuilder.Save(source, folder + "/" + name + ".anim");
                 var state = Array.Find(machine.states, candidate => candidate.state.name == name).state ?? machine.AddState(name);
@@ -72,10 +95,15 @@ namespace UltimaCinta.Editor
             clip.SetCurve(AnimationUtility.CalculateTransformPath(hip, rig), typeof(Transform), "m_LocalPosition.y", curve);
         }
 
-        private static AnimationClip MakeClip(Transform rig, Transform[] bones, string type, string state, float length, bool loop)
+        private static AnimationClip MakeClip(Transform rig, Transform[] bones, string type, string state, float length, bool loop, bool playerGait)
         {
             var clip = new AnimationClip { name = state, frameRate = 30 };
             var sampleTimes = new[] { 0f, 0.24f, 0.5f, 0.76f, 1f };
+            if (playerGait)
+            {
+                sampleTimes = new float[17];
+                for (int i = 0; i < sampleTimes.Length; i++) sampleTimes[i] = i / 16f;
+            }
             for (var bone = 0; bone < bones.Length; bone++)
             {
                 var path = AnimationUtility.CalculateTransformPath(bones[bone], rig);
@@ -88,7 +116,7 @@ namespace UltimaCinta.Editor
                 var previous = Quaternion.identity;
                 foreach (var sample in sampleTimes)
                 {
-                    var (rotation, offset) = Pose(type, state, bone, sample);
+                    var (rotation, offset) = playerGait ? InvestigatorPose(state, bone, sample) : Pose(type, state, bone, sample);
                     var q = Quaternion.Euler(rotation);
                     if (Quaternion.Dot(previous, q) < 0f) q = new Quaternion(-q.x, -q.y, -q.z, -q.w);
                     previous = q;
@@ -99,6 +127,9 @@ namespace UltimaCinta.Editor
                     rw.AddKey(t, q.w);
                     if (hasPositionCurve) y.AddKey(t, bones[bone].localPosition.y + offset);
                 }
+                if (playerGait)
+                    foreach (var curve in new[] { rx, ry, rz, rw })
+                        for (int i = 0; i < curve.length; i++) curve.SmoothTangents(i, 0f);
                 clip.SetCurve(path, typeof(Transform), "m_LocalRotation.x", rx);
                 clip.SetCurve(path, typeof(Transform), "m_LocalRotation.y", ry);
                 clip.SetCurve(path, typeof(Transform), "m_LocalRotation.z", rz);
@@ -110,6 +141,32 @@ namespace UltimaCinta.Editor
             AnimationUtility.SetAnimationClipSettings(clip, settings);
             clip.EnsureQuaternionContinuity();
             return clip;
+        }
+
+        private static (Vector3 rotation, float offset) InvestigatorPose(string state, int bone, float phase)
+        {
+            bool running = state == "Run";
+            bool low = state is "Crouch" or "CrouchIdle";
+            bool still = state == "CrouchIdle";
+            float angle = (phase % 1f) * 2f * Mathf.PI;
+            float swing = still ? 0f : Mathf.Cos(angle);
+            float side = bone >= 7 ? -1f : 1f;
+            float leg = swing * side;
+            // The knee folds as the trailing foot lifts and opens again before heel contact.
+            float lift = still ? 0f : Mathf.Max(0f, -Mathf.Sin(angle) * side);
+            float stride = running ? 41f : low ? 21f : 30f;
+            float lean = low ? 16f : running ? 10f : 3f;
+            var rotation = bone switch
+            {
+                0 => new Vector3(0f, swing * 4f, still ? 0f : Mathf.Sin(angle) * 2f),
+                1 => new Vector3(lean, -swing * (running ? 11f : 7f), 0f),
+                2 => new Vector3(-lean * .8f, swing * 3f, 0f),
+                3 or 7 => new Vector3((low ? -19f : 2f) + leg * stride * .8f, 0f, 4f * side),
+                4 or 8 => new Vector3(-(running ? 63f : low ? 38f : 18f) + 8f * leg, 0f, 0f),
+                5 or 9 => new Vector3(-(low ? 47f : 6f) - stride * leg, 0f, 0f),
+                _ => new Vector3((low ? 75f : 8f) + lift * (running ? 68f : low ? 22f : 43f), 0f, 0f)
+            };
+            return (rotation, 0f); // PlantOnFloor computes hip height from the posed skin.
         }
 
         private static (Vector3 rotation, float offset) Pose(string type, string state, int bone, float phase)

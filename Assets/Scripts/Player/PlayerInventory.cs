@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using System.Collections.Generic;
 using UnityEngine;
 namespace UltimaCinta.Player
@@ -137,6 +137,16 @@ namespace UltimaCinta.Player
 
         public bool UseSelected()
         {
+            if (GetItem(SelectedSlot)?.DisplayName == "Agua bendita")
+            {
+                var match = FindAnyObjectByType<UltimaCinta.Ghost.GhostWorldController>();
+                return match && match.PlaceWater(gameObject, SelectedSlot);
+            }
+            if (UltimaCinta.Ghost.GhostWorldController.IsWard(GetItem(SelectedSlot)?.DisplayName))
+            {
+                var world = FindAnyObjectByType<UltimaCinta.Ghost.GhostWorldController>();
+                if (world && world.Possessed && !world.LocalHunter) { world.UseWard(SelectedSlot); return true; }
+            }
             var station = GetComponent<UltimaCinta.Interaction.PlayerInteractionController>()?.TargetStation;
             if (station) return station.Interact(gameObject);
             var item = GetItem(SelectedSlot);

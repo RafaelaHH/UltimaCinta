@@ -1,5 +1,60 @@
 # PROGRESS — Última Cinta
 
+## Archivo por tamaño del equipo · 09/12/2026
+
+Con dos o tres participantes, las tres cartas distintas habilitan una ronda de altares. Campana primero y Pozo después. Dos investigadores mantienen E durante 10 segundos para abrir el archivo. Con cuatro se conserva la ruta completa.
+
+## Rescate en la prisión y paso espectral · 09/12/2026
+
+En la partida normal, la autoridad sortea un jugador fantasma únicamente con cuatro participantes iniciales. Con uno a tres se mantiene el enemigo de IA. Las puertas aún cerradas con llave se abren localmente para el fantasma y se cierran a los 3 s. Un investigador necesita abrirlas con su llave.
+
+El primer agarre por investigador activa una minijaula de 8 s. En el segundo, la autoridad elige una sala distinta con ruta transitable, priorizando la separación del grupo. El cautivo viaja vivo a la jaula grande. Un compañero va a la sala indicada y pulsa las tres flechas del cerrojo. Un fallo reinicia la secuencia. Si nadie vivo está libre, el cautivo también puede resolverla. Después del rescate hay 4 s de protección. Solo un agarre posterior permite matar con clic derecho.
+
+Unity compiló la build Windows. Cuatro clientes confirmaron la puerta privada, la minijaula, el traslado con vida, el rescate por otro investigador y la muerte tras el tercer agarre en Logs/fantasma-662d1301. Las pruebas de plantilla de uno, dos y tres jugadores pasaron en Logs/fantasma-1904dcb6, Logs/fantasma-41a16504 y Logs/fantasma-9f15c510. La apariencia de la jaula queda para revisión humana. La prueba sin gráficos registró una excepción gráfica de Unity en un cliente.
+
+## Transporte de cautivos, sustos y tiza · 09/12/2026
+
+- La primera pulsación de agarre retiene a una persona consciente hasta 14 s. Al caminar, su cápsula sigue al captor dentro del área transitable. Una segunda pulsación durante el mismo agarre la deposita en una jaula durante 8 s. La cuenta de capturas pertenece a cada investigador y la liberación conserva su margen de 4 s.
+- El clic derecho afecta a la persona retenida. En el primer agarre pierde cordura. En el segundo agarre independiente, solo la orden explícita de daño causa la muerte. La parálisis interrumpe el transporte y este bloquea el teletransporte.
+- R provoca un susto dirigido a investigadores cercanos y visibles. Respeta la opción de sustos reducidos. B invoca frío, hipnosis, acecho o presión según la entidad. Sustituye al objeto Nudo de la versión anterior. El diario explica los alcances y la recuperación. El agua bendita de los investigadores sigue disponible.
+- Al morir, tras el plazo de GameConfig, se oculta el cuerpo y se dibuja una silueta blanca en el suelo. La marca conserva el punto y orientación de la muerte.
+- Implementación en `GhostWorldController.Haunting.cs`, `GhostWorldController.Possession.cs`, `GhostWorldController.Traps.cs`, `NetworkPlayerAvatar.cs`, `DeathOutline.cs`, `GhostCameraInterference.cs`, `GhostJournal.cs`, `SanityController.cs` y `GameConfig.cs`. QA en `PossessionProbe.cs` y `Tools/probar_fantasma_jugable.ps1`.
+
+Unity compiló las tres escenas para Windows con salida 0 en `Logs/presencia-final.log`. Los dos clientes de `Logs/fantasma-08711cf3` verificaron el susto, la ralentización, el transporte con vida, la jaula, la liberación, la segunda captura y la aparición de la marca después de la muerte explícita. La prueba sin gráficos registró una excepción de búfer gráfico en el investigador. La apariencia de la tiza y la intensidad del susto quedan para revisión visual. ZIP de Descargas comprobado con 330 archivos.
+
+## Avisos del fragmento y la jaula · 09/12/2026
+
+El HUD del fantasma remite al diario con J hasta recoger el fragmento. Al obtenerlo muestra el agarre con clic y los controles B/T. El HUD del cautivo calcula los segundos restantes desde el instante de liberación que replica el mundo y retira el contador al salir. Las reglas de captura y sus tiempos se conservan.
+Archivos de implementación: `Assets/Scripts/Player/NetworkPlayerAvatar.cs` y `Assets/Scripts/Ghost/GhostWorldController.Traps.cs`. La prueba de dos clientes en `Assets/Scripts/UI/PossessionProbe.cs` distingue la indicación inicial, el desbloqueo, la cuenta descendente y la liberación.
+
+Unity compiló las tres escenas con salida 0 (`Logs/avisos-captura-build.log`). Prueba ejecutada con `./Tools/probar_fantasma_jugable.ps1`; ambos clientes pasaron en `Logs/fantasma-d673be0c`. ZIP de Descargas actualizado con 330 archivos verificados. Pendiente la valoración humana de claridad.
+
+## Capturas y trampas de suelo
+
+- El fragmento habilita el agarre. La primera captura de un investigador crea una jaula en su posición durante 8 s. La liberación da 4 s de protección frente a otra captura. La siguiente captura de ese mismo investigador causa su muerte.
+- B coloca un nudo espectral. Q con el agua bendita seleccionada coloca un charco helado. Cada efecto afecta al bando contrario y reduce su velocidad al 45 % mientras lo pisa. El frasco es reutilizable, cada bando puede recolocar su trampa a los 10 s y cada trampa desaparece a los 30 s. El agua también frena la locomoción de la IA.
+- La luz ambiental de la vista espectral se elevó ligeramente. Los modelos se reproducen con Blender en segundo plano mediante `Tools/trampas_espectrales.py`. El diario del fantasma incluye los controles nuevos y los investigadores ven un aviso durante el encierro.
+
+- Unity compiló las tres escenas con salida 0 en `Logs/trampas-build.log`. Ambos clientes de `Logs/fantasma-87e159a3` comprobaron las dos zonas activas, la primera captura con vida, la liberación y la muerte posterior. ZIP de Descargas con 330 archivos verificados. Pendiente valoración humana del equilibrio y prueba del charco ante la IA.
+
+## Puertas, diario y movimiento espectral · 08/12/2026
+
+- El cliente que acciona la puerta recibe la confirmación dirigida por la autoridad. Los demás siguen viendo la hoja moverse y oyendo el mecanismo. El fantasma puede abrir una cerradura sin llave y la cerradura conserva su estado para el siguiente investigador.
+- El diario espectral usa el retrato de la entidad, muestra el sello asignado, el estado del fragmento, el traslado y la expulsión. La iluminación ambiente azul grisácea se configura en GameConfig y se aplica solo a la vista del fantasma.
+- Blender 5.3 regeneró los cuatro FBX de partida, con 14 acciones por entidad. La marcha baja los hombros, alterna brazos y piernas, flexiona la rodilla en la fase de vuelo y mueve la parte inferior de las túnicas. Los dos controladores usan el mismo reposo erguido. El archivo de autor original se conserva.
+- Generación desde la raíz con `blender -b -t 4 --python-exit-code 2 -P Tools/bestiario.py -- --motion`. Validación y build de Windows con Unity 6000.5.6f1 en batchmode y `-executeMethod UltimaCinta.Editor.BestiaryImport.BuildSpectralMotion -buildOutput Builds/Fantasma-Jugable/UltimaCinta.exe`. Prueba de apertura sin llave y notificación individual en `Tools/probar_fantasma_jugable.ps1`.
+
+- Unity compiló las tres escenas y validó reposo, marcha, carrera y acecho en los cuatro prefabs. Registro en `Logs/puertas-marcha-final.log`. En `Logs/fantasma-8b23ad8e` ambas instancias vieron la puerta abierta con la cerradura intacta. El fantasma recibió una confirmación y el investigador recibió cero. Se verificaron 330 archivos del ZIP y se abrió la sala de cuatro ventanas `fantasma-9e0cec3d`. Queda la valoración humana de la oscuridad y la marcha.
+
+## Fantasma jugador y ritual · 08/12/2026
+
+- El sorteo normal se mantiene para 2–4 participantes. Solo con cuatro aparece además un enemigo IA de otro tipo. Su navegación, detección y ataque son independientes. Los investigadores identifican y expulsan al fantasma jugador. La IA permanece en la casa durante la extracción.
+- El fantasma tiene visión propia, cuerpo de su tipo, diario exclusivo, fragmento físico en uno de los tres sellos, teletransporte interior con aviso y recuperación de ataque. La autoridad de mundo comprueba rol, proximidad al sello, protección, alcance y obstáculos antes de aceptar acciones.
+- Los sellos ya no habilitan la salida por sí solos. Se conserva la secuencia de evidencias, cinta, ofrendas, velas, ritual y extracción. El equipo mantiene protección con sal o crucifijo.
+- Archivos principales en `Assets/Scripts/Ghost/GhostWorldController*.cs`, `GhostJournal.cs`, `GhostAgent.cs`, `Player/NetworkPlayerAvatar.cs`, `Interaction/ArchiveInscription.cs`, `Interaction/PlayerInteractionController.cs`, `Data/GameConfig.cs`, `UI/TapeObjectives.cs`, `UI/GameEndScreen.cs` y `UI/PossessionProbe.cs`. Lanzador reproducible en `Tools/probar_fantasma_jugable.ps1` (dos clientes de prueba o cuatro ventanas con `-Demo`).
+- Unity 6000.5.6f1 compiló Bootstrap, Lobby y Mansion_Generated con salida 0. Registro en `Logs/fantasma-jugable-final.log`. La prueba de dos clientes confirmó traslado, fragmento y muerte en ambos registros de `Logs/fantasma-3b0395eb`. El modo sin gráficos registró una excepción de búfer gráfico sin interrumpir estas comprobaciones. Cuatro clientes visibles conectaron en `Logs/fantasma-7aab9b3d` con el rol del creador forzado solo para la demostración. Se verificó la integridad de los 330 archivos del ZIP antes de sustituirlo en Descargas.
+- Pendiente la aceptación humana de visibilidad, sonido de llegada, equilibrio y de una partida completa hasta el ritual y la extracción.
+
 ## Llanto de la Llorona (Espectro) · 07/12/2026
 
 - Se recortó la grabación existente de 18,43 s a 2 s con fundido de salida. El enemigo, la evidencia de la cuna y el rebobinado usan el mismo recurso. El controlador deja 25 s de silencio después del sollozo antes de poder repetirlo.

@@ -170,13 +170,49 @@ def sculpt(kind,lod):
     if v: panel([(0,310,100,2),(0,369,133,33),(0,419,115,2)],chest)
     return s,bones,base,unit
 
+def human_stride(pb, state, phase):
+    from mathutils import Euler
+    from math import radians, sin, cos, pi
+    name = pb.name
+    side = -1 if name.endswith("I") else 1
+    cycle = 2*pi*phase
+    step = cos(cycle)*side
+    amplitude = {"Walk":25,"Run":38,"Stalk":14}.get(state,0)
+    sprint = state == "Run"
+    lift = max(0, -sin(cycle)*side)
+    x=y=z=0
+    if name.startswith("Brazo"):
+        y=side*(60 if sprint else 68)
+        x=(9 if sprint else 2) + step*amplitude*.78
+    elif name.startswith("Codo"):
+        x=-(48 if sprint else 15) - lift*amplitude*.32
+    elif name.startswith("Muslo"):
+        x=-step*amplitude
+    elif name.startswith("Pierna"):
+        x=4+lift*amplitude*1.35
+    elif name=="Pecho":
+        x=(10 if sprint else 3)+sin(cycle)*1.2
+        z=-cos(cycle)*amplitude*.17
+    elif name=="Cabeza":
+        x=-2+sin(cycle)*.9
+        z=cos(cycle)*amplitude*.08
+    elif name=="Raiz":
+        y=sin(cycle)*amplitude*.07
+        z=cos(cycle)*amplitude*.11
+    # Apply rotations in the model axes. The generated bones point upwards
+    # and their local Y axis is vertical, including the shoulder bones.
+    basis=pb.bone.matrix_local.to_quaternion()
+    model=Euler(tuple(map(radians,(x,y,z))),"XYZ").to_quaternion()
+    return (basis.inverted() @ model @ basis).to_euler("XYZ")
+
+
 def animate(rig,kind):
     ghoul=kind=='Ghoul'
     anim=rig.animation_data_create()
     for state,frames in STATES.items():
         action=bpy.data.actions.new(state);anim.action=action
-        for i in range(9):
-            t=i/8; wave=math.sin(2*math.pi*t); rise=math.sin(math.pi*t)
+        for i in range(17):
+            t=i/16; wave=math.sin(2*math.pi*t); rise=math.sin(math.pi*t)
             snap=min(1,t*4); gait={"Walk":24,"Run":45,"Crawl":28,"Stalk":11}.get(state,0)
             for pb in rig.pose.bones:
                 n=pb.name;side=-1 if n.endswith("I") else 1
@@ -205,7 +241,7 @@ def animate(rig,kind):
                     if n=="Cabeza":rx+=18*rise;rz-=8*sob
                     if n.startswith("Brazo"):rz+=side*11*sob
                 if kind=="Poltergeist" and state in ("Turn","Sobresalto","Vigilar","Stalk"):
-                    flinch=(0,0,0,1,.3,.3,-.6,0,0)[i]
+                    flinch=(0,0,0,1,.3,.3,-.6,0,0)[i//2]
                     if n=="Cabeza":rz+=34*flinch
                     if n=="Pecho":ry-=22*flinch
                 if kind=="Vampiro" and state in ("Vigilar","Turn","Stalk"):
@@ -217,6 +253,12 @@ def animate(rig,kind):
                     if n.startswith("Codo"):rx+=side*18*wave
                 if n.startswith('Brazo'): ry+=side*(42-22*rise if state in ('Attack','Sobresalto') else 48)
                 pb.rotation_mode='XYZ';pb.rotation_euler=tuple(map(math.radians,(rx,ry,rz)))
+                if state in ("Idle","Walk","Run","Stalk"):
+                    pb.rotation_euler=human_stride(pb,state,t)
+                    if n=="Raiz":
+                        bob=(.012 if state=="Walk" else .025 if state=="Run" else .005)*(1-math.cos(4*math.pi*t))*.5
+                        pb.location=pb.bone.matrix_local.to_quaternion().inverted() @ Vector((0,0,bob))
+                        pb.keyframe_insert(data_path="location",frame=1+t*frames)
                 pb.keyframe_insert(data_path="rotation_euler",frame=1+t*frames)
         track=anim.nla_tracks.new();track.name=state;track.strips.new(state,1,action);track.mute=True
         anim.action=None
@@ -313,5 +355,43 @@ def make(kind):
             bpy.ops.wm.save_as_mainfile(filepath=str(dest/(kind+".blend")),compress=True)
         scene.render.filepath=str(dest/(label+".png"));bpy.ops.render.render(write_still=True)
     (dest/"malla.csv").write_text("LOD,vertices,triangulos\n"+"".join(f"{a},{b},{c}\n" for a,b,c in report))
+def export_motion(kind):
+    # Use the authored mesh and packed textures from the Blender source.
+    bpy.ops.wm.open_mainfile(filepath=str(ART/kind/(kind+".blend")))
+    rig=next(o for o in bpy.context.scene.objects if o.type=="ARMATURE")
+    rig.animation_data_clear()
+    for action in list(bpy.data.actions):
+        bpy.data.actions.remove(action)
+    for pb in rig.pose.bones: pb.matrix_basis.identity()
+    meshes=[o for o in bpy.context.scene.objects if o.type=="MESH" and o.find_armature()==rig]
+    assert len(meshes)==3, (kind,len(meshes))
+    for obj in meshes:
+        obj.hide_render=False
+        obj.hide_set(False)
+        # Give the lower robe a little of each thigh's motion.
+        if kind not in ("Espectro","Vampiro"): continue
+        root=obj.vertex_groups.get("Raiz")
+        if root is None: continue
+        for name in ("MusloI","MusloD"):
+            if not obj.vertex_groups.get(name): obj.vertex_groups.new(name=name)
+        for vertex in obj.data.vertices:
+            old=next((g.weight for g in vertex.groups if g.group==root.index),0)
+            if old<.95: continue
+            x,_,z=vertex.co
+            blend=min(.36,max(0,(.79-z)*.52))
+            if not blend: continue
+            right=min(1,max(0,.5+x*4))
+            for bone,weight in (("Raiz",1-blend),("MusloI",blend*(1-right)),("MusloD",blend*right)):
+                obj.vertex_groups[bone].add([vertex.index],weight,"REPLACE")
+    animate(rig,kind)
+    bpy.ops.object.select_all(action="DESELECT")
+    for o in meshes+[rig]: o.select_set(True)
+    bpy.ops.export_scene.fbx(filepath=str(OUT/(kind+".fbx")),use_selection=True,
+        object_types={"MESH","ARMATURE"},add_leaf_bones=False,axis_forward="-Z",axis_up="Y",
+        bake_anim_use_all_actions=False,bake_anim_simplify_factor=.22,path_mode="COPY",embed_textures=True)
+    print("MOVIMIENTO EXPORTADO",kind,len(rig.animation_data.nla_tracks),flush=True)
+
 if __name__=="__main__":
-    for kind in DATA:make(kind)
+    for kind in DATA:
+        if "--motion" in sys.argv: export_motion(kind)
+        else: make(kind)

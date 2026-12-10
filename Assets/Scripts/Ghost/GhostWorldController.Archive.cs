@@ -73,9 +73,12 @@ namespace UltimaCinta.Ghost
             return true;
         }
         public int ReadPages => IsNetworkSession ? ArchiveRead : localRead;
-        public int Seals => IsNetworkSession ? ArchiveProgress : localProgress;
+        public int Seals => SingleAltarRound && PairRound >= 1 ? 3 : IsNetworkSession ? ArchiveProgress : localProgress;
         public int ArchiveSymbol(int rank)
         {
+#if DEVELOPMENT_BUILD || UNITY_EDITOR
+            if (AltarShowcase) return (1 + rank) % 3;
+#endif
             int seed = (IsNetworkSession ? NetworkSeed : localArchiveSeed) & int.MaxValue;
             return (seed % 3 + rank * (1 + seed / 3 % 2)) % 3;
         }
@@ -119,7 +122,7 @@ namespace UltimaCinta.Ghost
                 else localRead |= 1 << symbol;
                 return;
             }
-            if (PairsPending || ReadPages != 7 || !Tuned || expected != Seals) return;
+            if (SingleAltarRound || PairsPending || ReadPages != 7 || !Tuned || expected != Seals) return;
             int next = ArchiveSymbol(Reversed ? 2 - Seals : Seals) == symbol ? Seals + 1 : 0;
             if (IsNetworkSession) ArchiveProgress = next;
             else localProgress = next;

@@ -13,6 +13,8 @@ namespace UltimaCinta.Interaction
         [SerializeField] private float swingSign = 1f;
         [SerializeField] private float openAngle = -1f;
         private bool _open;
+        private float ghostOpenUntil;
+        private bool PrivateOpen => world && world.LocalHunter && ghostOpenUntil > Time.time;
         private float openingSign;
         private Vector3 leafOffset;
         [Networked] private float NetworkOpeningSign { get; set; }
@@ -27,6 +29,8 @@ namespace UltimaCinta.Interaction
         private AudioSource _audioSource;
         [Networked] private NetworkBool NetworkOpen { get; set; }
         [Networked] private NetworkBool NetworkUnlocked { get; set; }
+        private UltimaCinta.Ghost.GhostWorldController world;
+        public string GhostPrompt => _open ? "E · Cerrar puerta" : "E · Abrir puerta";
         public string Prompt => _open ? "E · Cerrar puerta" : !_unlocked ? $"E · Abrir con {keyId}" : "E · Abrir puerta";
         public void ForceSlamFromGhost()
         {
@@ -44,6 +48,7 @@ namespace UltimaCinta.Interaction
         public string RequiredKey => keyId;
         private void Awake()
         {
+            world = FindAnyObjectByType<UltimaCinta.Ghost.GhostWorldController>();
             if (hinge == null) hinge = transform;
             _closedRotation = hinge.localRotation;
             var leaf = hinge.Find("DoorLeaf")?.GetComponent<BoxCollider>() ?? hinge.GetComponentInChildren<BoxCollider>();
@@ -73,11 +78,33 @@ namespace UltimaCinta.Interaction
         public override void Render() { if (_networkStarted) ApplyNetworkState(); }
 
         [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
-        private void RPC_RequestToggle(NetworkBool unlockWithKey, Vector3 opener)
+        private void RPC_RequestToggle(NetworkBool unlockWithKey, NetworkBool open, Vector3 opener, RpcInfo info = default)
         {
-            if (!NetworkUnlocked && !unlockWithKey) return;
-            ToggleNetwork(opener);
+            if ((bool)NetworkOpen == (bool)open) return;
+            bool ghost = world && world.IsHunter(info.Source);
+            if (!NetworkUnlocked && (ghost || !unlockWithKey)) return;
+            if (open && !ghost && unlockWithKey) NetworkUnlocked = true;
+            if (open) NetworkOpeningSign = OpeningSign(opener);
+            NetworkOpen = open;
+            RPC_ConfirmDoor(info.Source, open);
         }
+
+        [Rpc(RpcSources.StateAuthority, RpcTargets.All)]
+        private void RPC_ConfirmDoor([RpcTarget] PlayerRef player, NetworkBool open) => ConfirmDoor(open);
+
+        private void ConfirmDoor(bool open)
+        {
+            SubtitleOverlay.Show(open ? "Abriste la puerta." : "Cerraste la puerta.");
+#if DEVELOPMENT_BUILD || UNITY_EDITOR
+            LocalConfirmations++;
+#endif
+        }
+#if DEVELOPMENT_BUILD || UNITY_EDITOR
+        internal int LocalConfirmations { get; private set; }
+        internal bool IsLockedForProbe => _networkStarted && !NetworkUnlocked;
+        internal bool IsOpenForProbe => _networkStarted && _open;
+#endif
+
         private float OpeningSign(Vector3 opener)
         {
             var rest = hinge.parent ? hinge.parent.rotation * _closedRotation : _closedRotation;
@@ -85,13 +112,6 @@ namespace UltimaCinta.Interaction
             // El borde libre se aleja del lado del investigador.
             return Vector3.Dot(tangent, opener - hinge.position) >= 0f ? -1f : 1f;
         }
-        private void ToggleNetwork(Vector3 opener)
-        {
-            NetworkUnlocked = true;
-            if (!NetworkOpen) NetworkOpeningSign = OpeningSign(opener);
-            NetworkOpen = !NetworkOpen;
-        }
-
         [Rpc(RpcSources.All, RpcTargets.StateAuthority)]
         private void RPC_Unlock() { NetworkUnlocked = true; }
 
@@ -101,8 +121,8 @@ namespace UltimaCinta.Interaction
         private void ApplyNetworkState()
         {
             if (_lastSlam != NetworkSlamSequence) { _lastSlam = NetworkSlamSequence; BeginSlam(); }
-            _open = NetworkOpen;
-            if (_open) openingSign = NetworkOpeningSign;
+            _open = NetworkOpen || (!NetworkUnlocked && PrivateOpen);
+            if (NetworkOpen) openingSign = NetworkOpeningSign;
             _unlocked = NetworkUnlocked;
         }
         private void Update()
@@ -139,14 +159,23 @@ namespace UltimaCinta.Interaction
         {
             if (gameConfig == null || _audioSource == null) return;
             _audioSource.PlayOneShot(AudioCueLibrary.Door(_open), gameConfig.Audio.DoorVolume);
-            SubtitleOverlay.ShowAt(transform.position, gameConfig.Audio.DoorMaxDistanceMeters,
-                _open ? "La puerta se abre con un gemido." : "La puerta se cierra de golpe.");
+
         }
         public bool Interact(GameObject interactor)
         {
             if (!interactor) return false;
             var inventory = interactor == null ? null : interactor.GetComponent<UltimaCinta.Player.PlayerInventory>();
-            var consumesKey = !_unlocked && keyId != "NONE";
+            bool ghost = world && world.LocalHunter;
+            if (ghost && !_unlocked)
+            {
+                bool opening = !PrivateOpen;
+                ghostOpenUntil = opening ? Time.time + gameConfig.ghostDoorSeconds : 0f;
+                if (opening) openingSign = OpeningSign(interactor.transform.position);
+                _open = opening;
+                ConfirmDoor(opening);
+                return true;
+            }
+            var consumesKey = !ghost && !_open && !_unlocked && keyId != "NONE";
             if (consumesKey && !HasKey(inventory, keyId))
             {
                 inventory?.ShowMessage($"Se necesita {keyId}");
@@ -154,17 +183,14 @@ namespace UltimaCinta.Interaction
             }
             if (_networkStarted)
             {
-                if (HasStateAuthority)
-                {
-                    ToggleNetwork(interactor.transform.position);
-                }
-                else RPC_RequestToggle(consumesKey, interactor.transform.position);
+                RPC_RequestToggle(consumesKey, !_open, interactor.transform.position);
             }
             else
             {
-                _unlocked = true;
+                if (consumesKey) _unlocked = true;
                 if (!_open) openingSign = OpeningSign(interactor.transform.position);
                 _open = !_open;
+                ConfirmDoor(_open);
             }
             if (consumesKey)
             {

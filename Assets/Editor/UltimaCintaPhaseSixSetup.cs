@@ -234,7 +234,7 @@ namespace UltimaCinta.Editor
             var root = PrefabUtility.LoadPrefabContents(PlayerPrefabPath);
             try
             {
-                AddAndConfigure<PlayerAudioController>(root, "gameConfig", config, "inputReader", root.GetComponent<PlayerInputReader>(), "sanityController", root.GetComponent<SanityController>(), "networkAvatar", root.GetComponent<NetworkPlayerAvatar>());
+                AddAndConfigure<PlayerAudioController>(root, "gameConfig", config, "sanityController", root.GetComponent<SanityController>(), "networkAvatar", root.GetComponent<NetworkPlayerAvatar>());
                 AddAndConfigure<SubtitleOverlay>(root, "gameConfig", config);
                 AddAndConfigure<PauseMenuController>(root, "gameConfig", config);
                 if (root.GetComponent<VanTutorialGuide>() == null) root.AddComponent<VanTutorialGuide>();

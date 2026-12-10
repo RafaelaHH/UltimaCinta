@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 
 namespace UltimaCinta.Ghost
 {
@@ -96,7 +96,14 @@ namespace UltimaCinta.Ghost
                 return;
 
             if (!ghost.Type || UltimaCinta.UI.GameSettingsStore.ReducedScares) return;
-            _screamerType = ghost.Type;
+            PlayerScare(ghost.Type);
+            _scaredThisHunt = true;
+        }
+
+        public void PlayerScare(GhostType type)
+        {
+            if (!type || !playerCamera || !gameConfig || UltimaCinta.UI.GameSettingsStore.ReducedScares) return;
+            _screamerType = type;
             _screamerStartTime = Time.time;
             _screamerTimer = gameConfig.GhostScreamerDurationSeconds;
             _screamerBaseFov = playerCamera.fieldOfView;

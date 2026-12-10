@@ -31,7 +31,12 @@ namespace UltimaCinta.Player
         public Vector2 LookDelta => _look?.ReadValue<Vector2>() ?? Vector2.zero;
         public bool SprintHeld => _sprint?.IsPressed() ?? false;
         public bool CrouchHeld => _crouch?.IsPressed() ?? false;
+#if DEVELOPMENT_BUILD || UNITY_EDITOR
+        internal bool DemoHold;
+        public bool InteractHeld => DemoHold || (_interact?.IsPressed() ?? false);
+#else
         public bool InteractHeld => _interact?.IsPressed() ?? false;
+#endif
         public bool InteractPressed => _interact?.WasPressedThisFrame() ?? false;
         public bool RecordPressed => _record?.WasPressedThisFrame() ?? false;
         public bool NightVisionPressed => _nightVision?.WasPressedThisFrame() ?? false;

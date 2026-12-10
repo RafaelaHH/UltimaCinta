@@ -10,7 +10,7 @@ namespace UltimaCinta.Audio
     public sealed class PlayerAudioController : MonoBehaviour
     {
         [SerializeField] private GameConfig gameConfig;
-        [SerializeField] private PlayerInputReader inputReader;
+        private FirstPersonMovementController _movement;
         [SerializeField] private SanityController sanityController;
         [SerializeField] private NetworkPlayerAvatar networkAvatar;
 
@@ -28,7 +28,7 @@ namespace UltimaCinta.Audio
 
         private void Awake()
         {
-            if (inputReader == null) inputReader = GetComponent<PlayerInputReader>();
+            _movement = GetComponent<FirstPersonMovementController>();
             if (sanityController == null) sanityController = GetComponent<SanityController>();
             if (networkAvatar == null) networkAvatar = GetComponent<NetworkPlayerAvatar>();
             _characterController = GetComponent<CharacterController>();
@@ -90,10 +90,10 @@ namespace UltimaCinta.Audio
         {
             var movementState = networkAvatar != null && networkAvatar.IsNetworkStarted
                 ? networkAvatar.MovementState
-                : inputReader != null && inputReader.Move.sqrMagnitude > 0.01f
-                    ? (byte)(inputReader.SprintHeld ? 2 : inputReader.CrouchHeld ? 3 : 1)
-                    : (byte)0;
-            if (movementState == 0 || (_characterController != null && !_characterController.isGrounded))
+                : _movement != null ? _movement.MovementState : (byte)0;
+            if (movementState == 0 || movementState == FirstPersonMovementController.CrouchedIdle ||
+                (networkAvatar != null && (networkAvatar.IsDead || networkAvatar.IsHidden)) ||
+                (_characterController != null && _characterController.enabled && !_characterController.isGrounded))
             {
                 _nextFootstepTime = 0f;
                 return;

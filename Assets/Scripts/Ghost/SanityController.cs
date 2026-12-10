@@ -1,4 +1,4 @@
-using System;
+﻿using System;
 using UnityEngine;
 using UltimaCinta.Data;
 
@@ -268,6 +268,9 @@ namespace UltimaCinta.Ghost
         {
             if (_dead) return;
             _dead = true;
+            var avatar=GetComponent<UltimaCinta.Player.NetworkPlayerAvatar>();
+            if ((!avatar || !avatar.IsNetworkStarted) && gameConfig)
+                UltimaCinta.Player.DeathOutline.Schedule(transform.position, transform.eulerAngles.y, gameConfig.chalkDelay, null);
             GetComponent<UltimaCinta.UI.PauseMenuController>()?.ConfigureRole(false);
             var movement = GetComponent<UltimaCinta.Player.FirstPersonMovementController>();
             var look = GetComponent<UltimaCinta.Player.FirstPersonLookController>();

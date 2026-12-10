@@ -93,8 +93,6 @@ namespace UltimaCinta.UI
                     objective = world.DepartureReviewed ? "Reúne a los supervivientes y pulsa E en el puesto de salida." :
                         "Vuelve a la camioneta. Revisa la cinta final en el monitor.";
                 else if (world.PairsPending) objective = world.PairHint;
-                else if (world.Possessed)
-                    objective = world.Seals < 3 ? "Resuelve los tres sellos de la galería." : "Regresa a la camioneta.";
                 else if (world.TapeStage == 1)
                     objective = "Fragmento capturado. Vuelve al monitor de la camioneta y rebobina.";
                 else if (world.TapeStage == 2)

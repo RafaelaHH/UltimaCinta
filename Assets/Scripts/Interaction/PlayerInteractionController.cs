@@ -18,14 +18,21 @@ namespace UltimaCinta.Interaction
         private static readonly IComparer<RaycastHit> HitDistanceComparer = new RaycastHitDistanceComparer();
         private void OnGUI() => UltimaCinta.UI.FieldMessage.Draw(_prompt, .70f);
         public int HeldLetter => isActiveAndEnabled && input && input.enabled && input.InteractHeld &&
-            Cursor.lockState == CursorLockMode.Locked && lastInteractable is ArchiveMechanism device && device && device.Ready
+#if DEVELOPMENT_BUILD || UNITY_EDITOR
+            (input.DemoHold || Cursor.lockState == CursorLockMode.Locked) &&
+#else
+            Cursor.lockState == CursorLockMode.Locked &&
+#endif
+            lastInteractable is ArchiveMechanism device && device && device.Ready
             ? device.Symbol + 1 : 0;
         public float InteractionDistance => gameConfig != null ? gameConfig.InteractionReachMeters : 0f;
 
         public UltimaCinta.Ghost.EvidenceTerminal TargetStation => enabled ? lastInteractable as UltimaCinta.Ghost.EvidenceTerminal : null;
 
+        private UltimaCinta.Player.NetworkPlayerAvatar avatar;
         private void Awake()
         {
+            avatar = GetComponent<UltimaCinta.Player.NetworkPlayerAvatar>();
             if (view == null) view = GetComponentInChildren<Camera>()?.transform;
             if (input == null) input = GetComponent<UltimaCinta.Player.PlayerInputReader>();
             if (gameConfig == null) Debug.LogError($"PlayerInteractionController {name}: falta GameConfig; no hay distancia de interacción.", this);
@@ -33,6 +40,12 @@ namespace UltimaCinta.Interaction
         }
         private void Update()
         {
+            if (avatar && avatar.Captive)
+            {
+                lastInteractable = null; lastTargetCollider = null;
+                if (_prompt != null) { _prompt = null; PromptChanged?.Invoke(null); }
+                return;
+            }
             IInteractable target = null;
             Collider targetCollider = null;
             if (gameConfig != null && view != null)
@@ -49,6 +62,7 @@ namespace UltimaCinta.Interaction
                     if (candidate is VanDeparture departure && !departure.CanInteract(gameObject)) continue;
                     if (candidate is VanExitInteractable vanExit && !vanExit.CanInteract(gameObject)) continue;
                     if (candidate is VanSupplyInteractable van && van.UsesPhysicalAccess(gameObject)) continue;
+                    if (avatar && avatar.IsGhostPlayer && candidate != null && (!(candidate is ArchiveInscription inscription && inscription.seal) && !(candidate is DoorInteractable) || avatar.IsBanished)) break;
                     if (candidate != null)
                     {
                         target = candidate;
@@ -70,7 +84,8 @@ namespace UltimaCinta.Interaction
                 lastInteractable = target;
             }
 
-            var prompt = target is FuseBoxInteractable fuseBox ? fuseBox.GetPrompt(gameObject) : target?.Prompt;
+            var prompt = target is FuseBoxInteractable fuseBox ? fuseBox.GetPrompt(gameObject) :
+                target is DoorInteractable door && avatar && avatar.IsGhostPlayer ? door.GhostPrompt : target?.Prompt;
             if (prompt != _prompt) { _prompt = prompt; PromptChanged?.Invoke(_prompt); }
             if (input != null && input.InteractPressed)
             {

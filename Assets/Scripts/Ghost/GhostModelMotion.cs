@@ -1,4 +1,4 @@
-using UnityEngine;
+﻿using UnityEngine;
 
 namespace UltimaCinta.Ghost
 {
@@ -76,21 +76,12 @@ namespace UltimaCinta.Ghost
             }
 
             var profile = agent.Type.SoundProfile;
-            int restingPose = profile switch
-            {
-                UltimaCinta.Data.GhostSoundProfile.Wraith => Veil,
-                UltimaCinta.Data.GhostSoundProfile.Vampire => Watch,
-                UltimaCinta.Data.GhostSoundProfile.Poltergeist => Watch,
-                _ => Crawl
-            };
             var next = time < appearanceUntil ? (profile == UltimaCinta.Data.GhostSoundProfile.Poltergeist ? Startle : Appear) :
                 time < riseUntil && state == GhostState.Hunting ? Rise :
                 time < recoveryUntil ? Recover :
-                agent.IsSearching ? Search :
-                speed > 0.14f ? (state == GhostState.Hunting ? Run : ghoul ? Crawl : speed > 1.25f ? Walk : Stalk) :
-                turn > 55f ? Turn : state != GhostState.Hunting ? restingPose : Idle;
-            var stationaryCrawl = next == Crawl && speed <= 0.14f;
-            animator.speed = stationaryCrawl ? 0.4f : 1f;
+                speed > 0.14f ? (state == GhostState.Hunting ? Run : speed > 1.25f ? Walk : Stalk) :
+                agent.IsSearching ? Search : turn > 55f ? Turn : Idle;
+            animator.speed = 1f;
             if (next == playing) return;
             animator.CrossFadeInFixedTime(next, playing == Attack ? 0.08f : 0.14f, 0);
             playing = next;

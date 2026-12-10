@@ -54,6 +54,9 @@ namespace UltimaCinta.Player
                 return;
             }
 
+#if DEVELOPMENT_BUILD || UNITY_EDITOR
+            if (inputReader.DemoHold) return;
+#endif
             var look = inputReader.LookDelta * gameConfig.LookSensitivity *
                 GameSettingsStore.LookSensitivity(gameConfig);
             if (_simulateInNetwork) _pendingYaw += look.x;

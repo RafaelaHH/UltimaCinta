@@ -290,6 +290,8 @@ namespace UltimaCinta.Ghost
                 ApplyBlackout(false);
                 return;
             }
+            bool wet = investigation && investigation.OnPatch(transform.position, true);
+            if (slowedByWater != wet) { slowedByWater = wet; ApplySpeed(); }
             _stateTimer += deltaTime;
             _sessionTimer += deltaTime;
             _wanderTimer += deltaTime;
@@ -465,11 +467,13 @@ namespace UltimaCinta.Ghost
             return _type.MovementSpeed * multiplier * _speedScale;
         }
 
+        private bool slowedByWater;
         private void ApplySpeed()
         {
             if (_type == null) return;
             var boost = State == GhostState.Hunting && _config != null ? Mathf.Max(1f, _config.GhostHuntSpeedBoost * Mathf.Lerp(_config.soloHuntSpeedFactor, 1f, Mathf.Clamp01((_players.Length - 1) / 3f))) : 1f;
             _currentSpeed = Mathf.Min(BaseSpeed() * boost * (State == GhostState.Hunting && investigation ? Mathf.Lerp(1f, _config.angerHuntSpeed, investigation.Anger) : 1f), MaximumGhostSpeed);
+            if (slowedByWater) _currentSpeed *= _config.trapSpeedFactor;
             if (navigation != null) navigation.speed = _currentSpeed;
         }
 
@@ -613,7 +617,7 @@ namespace UltimaCinta.Ghost
         {
             if (Time.time < _nextKillTime) return;
             var avatar = target.GetComponent<UltimaCinta.Player.NetworkPlayerAvatar>();
-            if (avatar != null && avatar.IsNetworkStarted && avatar.IsDead) return;
+            if (avatar != null && avatar.IsNetworkStarted && (avatar.IsDead || avatar.Captive || investigation && investigation.IsHunter(avatar.Object.StateAuthority))) return;
             var sanity = target.GetComponent<SanityController>();
             if (sanity != null && sanity.IsDead) return;
             // La réplica de NetworkDead tarda en llegar; sin este margen se pediría la muerte en cada tick.
@@ -766,7 +770,7 @@ namespace UltimaCinta.Ghost
             if (index < _networkAvatars.Length && _networkAvatars[index] != null)
             {
                 var avatar = _networkAvatars[index];
-                if (avatar.IsNetworkStarted && (avatar.IsDead || avatar.InsideVan || avatar.IsHidden)) return true;
+                if (avatar.IsNetworkStarted && (avatar.IsDead || avatar.Captive || avatar.InsideVan || avatar.IsHidden || investigation && investigation.IsHunter(avatar.Object.StateAuthority))) return true;
             }
             if (index < _sanityControllers.Length && _sanityControllers[index] != null && _sanityControllers[index].IsDead) return true;
             return IsHidden(player.gameObject);

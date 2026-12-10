@@ -101,6 +101,11 @@ namespace UltimaCinta.Ghost
                 return;
             }
 
+            if (_sharedWorld && _sharedWorld.LocalHunter)
+            {
+                DrawHunterJournal();
+                return;
+            }
             var previousColor = GUI.color;
             var previousMatrix = GUI.matrix;
             var previousDepth = GUI.depth;
@@ -150,6 +155,46 @@ namespace UltimaCinta.Ghost
             GUI.color = previousColor;
             GUI.matrix = previousMatrix;
             GUI.depth = previousDepth;
+        }
+
+        private void DrawHunterJournal()
+        {
+            var savedMatrix = GUI.matrix;
+            var savedColor = GUI.color;
+            var savedDepth = GUI.depth;
+            GUI.depth = -100;
+            GUI.color = new Color(.015f, .022f, .028f, .86f);
+            GUI.DrawTexture(new Rect(0, 0, Screen.width, Screen.height), Texture2D.whiteTexture);
+            float scale = Mathf.Min(1.25f, (Screen.width - 24f) / 690f, (Screen.height - 20f) / 365f);
+            var offset = new Vector3((Screen.width - 690f * scale) / 2, (Screen.height - 365f * scale) / 2);
+            GUI.matrix = Matrix4x4.TRS(offset, Quaternion.identity, Vector3.one * scale);
+            GUI.color = new Color(.09f, .12f, .14f);
+            GUI.DrawTexture(new Rect(0, 0, 690, 365), Texture2D.whiteTexture);
+            GUI.color = Color.white;
+            var type = _sharedWorld.CurrentType;
+            var heading = new GUIStyle(GUI.skin.label) { fontSize = 25, fontStyle = FontStyle.Bold };
+            var body = new GUIStyle(GUI.skin.label) { fontSize = 16, wordWrap = true };
+            var accent = new GUIStyle(body) { fontStyle = FontStyle.Bold };
+            accent.normal.textColor = new Color(.68f,.84f,.83f);
+            GUI.Label(new Rect(24,16,440,36), "Diario del fantasma", heading);
+            if (GUI.Button(new Rect(566,20,100,28), "Cerrar [J]")) SetOpen(false);
+            if (type && type.Portrait) GUI.DrawTexture(new Rect(24,68,153,187), type.Portrait, ScaleMode.ScaleToFit);
+            if (type) GUI.Label(new Rect(24,260,180,32), type.DisplayName, accent);
+            string symbol = ArchiveInscription.Symbols[_sharedWorld.RelicSeal];
+            bool armed = _sharedWorld.HunterArmed;
+            GUI.Label(new Rect(204,68,454,30), _sharedWorld.ReadyToLeave ? "Expulsión" : armed ? "Cacería" : "El fragmento", heading);
+            GUI.Label(new Rect(204,108,454,68), _sharedWorld.ReadyToLeave ? "Los investigadores completaron el ritual." :
+                armed ? "1.er agarre: minijaula. 2.º: prisión lejana con rescate. 3.º: lo llevas vivo. Clic derecho para matar o clic izquierdo para encerrarlo." :
+                "Busca el sello de " + symbol + " en la galería. Recoge el fragmento con E para poder atacar.", body);
+            GUI.Label(new Rect(204,182,450,28), "Traslado por la casa [T]", accent);
+            GUI.Label(new Rect(204,214,450,60), _sharedWorld.HunterParalyzed ? "La protección te tiene inmóvil." :
+                _sharedWorld.ReadyToLeave ? "El ritual ha sellado tu poder." :
+                _sharedWorld.CanPass ? "Disponible. Al aparecer en otra sala, el golpe alerta a los investigadores." :
+                "Tu poder se está recuperando.", body);
+            GUI.Label(new Rect(24,309,642,45), "B · " + _sharedWorld.PowerName + " (" + Mathf.CeilToInt(_sharedWorld.PowerWait) + " s). " + _sharedWorld.PowerGuide + " R · Asustar (" + Mathf.CeilToInt(_sharedWorld.FearWait) + " s). 0 s = disponible.", body);
+            GUI.matrix = savedMatrix;
+            GUI.color = savedColor;
+            GUI.depth = savedDepth;
         }
 
         private void DrawJournalPrompt()
@@ -219,6 +264,13 @@ namespace UltimaCinta.Ghost
                 var text = (_sharedWorld.ReadPages & (1 << i)) != 0 ? _sharedWorld.Letter(i) : "Aún falta esta carta.";
                 GUI.Label(new Rect(area.x + 14, y, area.width - 28, 58), _testimonyLocations[i] + " · " + text, style);
                 y += 60;
+            }
+            if (_sharedWorld.SingleAltarRound)
+            {
+                string hint = _sharedWorld.PairsPending ? _sharedWorld.PairHint : _sharedWorld.Seals == 3 ? "Archivo abierto." : _sharedWorld.ReadPages == 7 ? "Reúnan dos investigadores para encender los altares." :
+                    "Busquen las tres cartas y lean cada una con E. Pueden repartirse las salas.";
+                GUI.Label(new Rect(area.x + 14, y, area.width - 28, 90), hint, style);
+                return;
             }
             string reward = _sharedWorld.Echo >= 2 ? $"Canales descifrados: {_sharedWorld.Frequency(0)} / {_sharedWorld.Frequency(1)} / {_sharedWorld.Frequency(2)}." : "";
             if (_sharedWorld.Echo >= 4)
@@ -526,7 +578,7 @@ namespace UltimaCinta.Ghost
             return true;
         }
 
-        private bool HasJournal() => (_sharedWorld && _sharedWorld.UsesTapeInvestigation) || (_inventory && _inventory.HasJournal);
+        private bool HasJournal() => (_sharedWorld && (_sharedWorld.LocalHunter || _sharedWorld.UsesTapeInvestigation)) || (_inventory && _inventory.HasJournal);
 
         private static string EvidenceLabel(GhostEvidence evidence) => evidence switch
         {

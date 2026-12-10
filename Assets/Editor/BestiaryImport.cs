@@ -1,4 +1,4 @@
-#if UNITY_EDITOR
+﻿#if UNITY_EDITOR
 using System;
 using System.Linq;
 using UltimaCinta.Ghost;
@@ -79,6 +79,38 @@ namespace UltimaCinta.Editor
             }
             AssetDatabase.SaveAssets();
             Verify();
+        }
+
+        public static void BuildSpectralMotion()
+        {
+            Verify();
+            foreach (var name in Names)
+            {
+                var type = AssetDatabase.LoadAssetAtPath<GhostType>("Assets/Scripts/Data/Ghosts/" + name + ".asset");
+                var actor = UnityEngine.Object.Instantiate(type.GhostPrefab.transform.Find("GhostRig").gameObject);
+                try
+                {
+                    var clips = actor.GetComponent<Animator>().runtimeAnimatorController.animationClips;
+                    var bones = actor.GetComponentsInChildren<Transform>(true);
+                    var shoulder = bones.First(b => b.name == "BrazoD");
+                    var elbow = bones.First(b => b.name == "CodoD");
+                    var knee = bones.First(b => b.name == "PiernaI");
+                    clips.First(c => c.name == "Idle").SampleAnimation(actor, 0);
+                    if (elbow.position.y >= shoulder.position.y) throw new InvalidOperationException(name + " no baja los brazos en reposo");
+                    foreach (var label in new[] { "Walk", "Run", "Stalk" })
+                    {
+                        var clip = clips.First(c => c.name == label);
+                        clip.SampleAnimation(actor, 0);
+                        var start = knee.position;
+                        clip.SampleAnimation(actor, clip.length * .5f);
+                        if (Vector3.Distance(start, knee.position) < .03f)
+                            throw new InvalidOperationException(name + " sin zancada en " + label);
+                    }
+                    Debug.Log("[Marcha QA] " + name + " brazos bajos y zancadas verificadas.");
+                }
+                finally { UnityEngine.Object.DestroyImmediate(actor); }
+            }
+            UltimaCintaGeneratedMansionRestore.BuildMissionsQA();
         }
 
         public static void Verify()

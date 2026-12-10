@@ -15,6 +15,7 @@ namespace UltimaCinta.Interaction
         private void Start()
         {
             world = FindAnyObjectByType<GhostWorldController>();
+            if (seal && world) world.RegisterCursedSeal(symbol, GetComponent<Collider>());
             if (!seal && world && world.UsesTapeInvestigation)
             {
                 world.RegisterLetter(symbol, GetComponent<Collider>());
@@ -44,22 +45,48 @@ namespace UltimaCinta.Interaction
 
         private Material letterMaterial;
         private void OnDestroy() { if (letterMaterial) Destroy(letterMaterial); }
+        private GameObject relic;
+        private void LateUpdate()
+        {
+            if (!seal || !world || !world.LocalHunter || world.HunterArmed || symbol != world.RelicSeal)
+            {
+                if (relic) relic.SetActive(false);
+                return;
+            }
+            if (relic) return;
+            relic = GameObject.CreatePrimitive(PrimitiveType.Cube);
+
+            relic.transform.SetParent(transform, true);
+            relic.transform.position = GetComponent<Collider>().bounds.center + Vector3.up * (GetComponent<Collider>().bounds.extents.y + .12f);
+            relic.transform.rotation = Quaternion.Euler(0,45,45);
+            relic.transform.localScale = new Vector3(.25f,.32f,.25f);
+        }
         private void Update()
         {
             if (paper && world && paper.activeSelf != world.Awakened) paper.SetActive(world.Awakened);
         }
-        public string Prompt => world && world.PairsPending && world.ReadPages == 7 ? world.PairHint : world && !world.Awakened ? "" : !seal && world && world.ReadPages == 7 && world.Echo < 4 ? "E · Usar transmisor · " + Symbols[symbol] : (seal ? "E — girar sello · " : "E — leer carta · ") + Symbols[symbol];
+        public string Prompt => world && world.SingleAltarRound ? (seal || !world.Awakened ? "" : "E · Leer carta · " + Symbols[symbol]) : seal && world && world.LocalHunter ? (world.HunterArmed ? "E · Descargar sello maldito" : symbol == world.RelicSeal ? "E · Recoger el fragmento maldito" : "") : world && world.PairsPending && world.ReadPages == 7 ? world.PairHint : world && !world.Awakened ? "" : !seal && world && world.ReadPages == 7 && world.Echo < 4 ? "E · Usar transmisor · " + Symbols[symbol] : (seal ? "E — girar sello · " : "E — leer carta · ") + Symbols[symbol];
         public bool Interact(GameObject player)
         {
+            if (world && world.LocalHunter) { if (seal) world.StrikeFromSeal(symbol); return seal; }
             if (!world || !world.Awakened || !player || player.TryGetComponent<SanityController>(out var sanity) && sanity.IsDead) return false;
             var inventory = player.GetComponent<PlayerInventory>();
             var film = player.GetComponent<ArchiveCinematic>();
+            if (world.SingleAltarRound)
+            {
+                if (seal) return false;
+                if ((world.ReadPages & (1 << symbol)) == 0) film?.PlayAt(transform, false);
+                world.TouchArchive(symbol, false);
+                inventory?.ShowMessage(world.Letter(symbol));
+                return true;
+            }
             if (world.ReadPages == 7 && world.PairsPending)
             {
                 if (seal || !world.PairUses(symbol)) film?.PlayAt(transform, true);
                 inventory?.ShowMessage(world.PairHint);
                 return !seal && world.PairUses(symbol);
             }
+            if (seal && world) world.RegisterCursedSeal(symbol, GetComponent<Collider>());
             if (!seal && world.ReadPages == 7)
             {
                 world.SignalEcho(symbol);

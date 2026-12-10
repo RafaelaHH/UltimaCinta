@@ -138,7 +138,7 @@ namespace UltimaCinta.Ghost
                 TickEncounter();
                 TickFootageOnline();
                 if (!ReadyToLeave) TickNetworkScares();
-                if (!Possessed && !ReadyToLeave) BeginRitual();
+                if (!ReadyToLeave) BeginRitual();
                 if (gameConfig != null) AdvanceRitual(Runner.DeltaTime, gameConfig.RitualWaveDurationSeconds);
             }
             if (!NetworkRitualWavesComplete || NetworkRitualFailed || NetworkRitualVictory) return;
@@ -151,11 +151,12 @@ namespace UltimaCinta.Ghost
         private void Update()
         {
             if (!IsNetworkSession && _clock && !_clock.HasEnded) TickEncounter();
+            PresentDevices();
             UpdateFootage();
             UpdateScarePresentation();
             InitializeRegisteredAgent();
             if (IsNetworkSession && !HasStateAuthority) return;
-            if (IsNetworkSession && (!ModeDrawn || Possessed)) return;
+            if (IsNetworkSession && (!ModeDrawn || PlayerOnly)) return;
             if (!Awakened || ReadyToLeave || _activated || FavoriteRoom == null || gameConfig == null) return;
             if (UsesTapeInvestigation)
             {
@@ -324,7 +325,7 @@ namespace UltimaCinta.Ghost
         {
             if (!IsNetworkSession || !HasStateAuthority || NetworkRitualActive || NetworkRitualWavesComplete) return;
             if (NetworkRitualPlacedItems < 3 || NetworkRitualLitCandles < 3 ||
-                SelectedGhost == null || RitualBlocker != null || !TrySummonAtRitualCircle()) return;
+                SelectedGhost == null || RitualBlocker != null || (!Possessed && !TrySummonAtRitualCircle())) return;
             NetworkRitualSelection = NetworkSelectedGhostIndex;
             NetworkRitualActive = true;
             NetworkRitualWave = 0;
@@ -351,7 +352,7 @@ namespace UltimaCinta.Ghost
 
         public bool TrySummonAtRitualCircle()
         {
-            if (Possessed) return false;
+            if (PlayerOnly) return false;
             if (_ritualCircle == null || CurrentType == null || (IsNetworkSession && !HasStateAuthority) ||
                 Time.unscaledTime < _nextRitualSummon) return false;
 
@@ -384,6 +385,7 @@ namespace UltimaCinta.Ghost
 
         private void TriggerNetworkRitualWave()
         {
+            if (Possessed) return;
             var waveScale = NetworkRitualWave + 1f;
             var durationScale = gameConfig != null ? gameConfig.RitualWaveHuntDurationMultiplier : 1f;
             var speedScale = gameConfig != null ? gameConfig.RitualWaveSpeedMultiplier : 1f;
@@ -447,7 +449,7 @@ namespace UltimaCinta.Ghost
 
         private void SpawnAgent(Vector3 position, Quaternion rotation)
         {
-            if (Possessed || CurrentType == null || CurrentType.GhostPrefab == null) return;
+            if (PlayerOnly || CurrentType == null || CurrentType.GhostPrefab == null) return;
             if (IsNetworkSession)
             {
                 var ghostObject = Runner.Spawn(CurrentType.GhostPrefab, position, rotation, null,

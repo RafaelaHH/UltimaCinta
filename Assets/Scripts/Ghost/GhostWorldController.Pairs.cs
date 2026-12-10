@@ -16,9 +16,9 @@ namespace UltimaCinta.Ghost
         [Networked] private int BrokenPairs { get; set; }
         private readonly Collider[] letterTargets = new Collider[3];
         public void RegisterLetter(int symbol, Collider target) => letterTargets[symbol] = target;
-        private int RoundCount => 2 + _clock.PartyTier;
+        private int RoundCount => SingleAltarRound ? 1 : 2 + _clock.PartyTier;
         public bool PairsPending => IsNetworkSession && PairRequired && PairRound < RoundCount;
-        public int Mechanism => (ArchiveSymbol(0) + PairRound) % 3;
+        public int Mechanism => SingleAltarRound ? 1 : (ArchiveSymbol(0) + PairRound) % 3;
         private static readonly string[] Mechanisms = { "Electricidad", "Altares", "Radios" };
         [Networked] private int PreparedStations { get; set; }
         [Networked] private int RadioChannels { get; set; }
@@ -56,8 +56,8 @@ namespace UltimaCinta.Ghost
             PreparedStations |= 1 << station;
         }
 
-        private int LeftSymbol => ArchiveSymbol(PairRound % 3);
-        private int RightSymbol => ArchiveSymbol((PairRound + 1) % 3);
+        private int LeftSymbol => SingleAltarRound ? 1 : ArchiveSymbol(PairRound % 3);
+        private int RightSymbol => SingleAltarRound ? 2 : ArchiveSymbol((PairRound + 1) % 3);
         public bool PairUses(int symbol) => symbol == LeftSymbol || symbol == RightSymbol;
         public int PairFailures => IsNetworkSession ? BrokenPairs : 0;
         public bool WasReader => IsNetworkSession && (Runner.LocalPlayer == LeftReader || Runner.LocalPlayer == RightReader);
@@ -79,9 +79,15 @@ namespace UltimaCinta.Ghost
             }
         }
 
+#if DEVELOPMENT_BUILD || UNITY_EDITOR
+        internal static readonly bool AltarShowcase = System.Array.IndexOf(System.Environment.GetCommandLineArgs(), "-ucAltarShowcase") >= 0;
+#endif
         private void TickPairs()
         {
-            if (!UsesTapeInvestigation || ReadPages != 7 || Seals > 0 || PairRound >= RoundCount) return;
+#if DEVELOPMENT_BUILD || UNITY_EDITOR
+            if (AltarShowcase && !SingleAltarRound && ModeDrawn && UsesTapeInvestigation) ArchiveRead = 7;
+#endif
+            if (!ModeDrawn || !UsesTapeInvestigation || ReadPages != 7 || Seals > 0 || PairRound >= RoundCount) return;
             int living = 0;
             PlayerRef left = PlayerRef.None, right = PlayerRef.None;
             bool running = HoldUntil.IsRunning;

@@ -35,7 +35,7 @@ namespace UltimaCinta.Ghost
         {
             get
             {
-                if (!Briefed || !JournalUnlocked || ReadyToLeave || PairsPending || Possessed || !CurrentType ||
+                if (!Briefed || !JournalUnlocked || ReadyToLeave || PairsPending || !CurrentType ||
                     TapeStage == 1 || TapeStage == 2) return null;
                 if (ConfirmedEvidence < RequiredEvidence)
                 {
